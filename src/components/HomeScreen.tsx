@@ -8,7 +8,10 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 const c = {
   bg: "#0F1013",
@@ -68,9 +71,16 @@ function Button({
 }
 
 export default function HomeScreen() {
+  const insets = useSafeAreaInsets();
   return (
-    <SafeAreaView style={s.screen}>
-      <ScrollView contentContainerStyle={s.content}>
+    <SafeAreaView style={s.screen} edges={["top", "left", "right"]}>
+      <ScrollView
+        contentContainerStyle={[
+          s.content,
+          { paddingBottom: insets.bottom + 100 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={s.row}>
           <View>
             <Text style={s.greeting}>Good morning</Text>
@@ -154,7 +164,7 @@ export default function HomeScreen() {
         </Pressable>
       </ScrollView>
 
-      <View style={s.tabBar}>
+      <View style={[s.tabBar, { bottom: insets.bottom + 12 }]}>
         {tabs.map((tab, i) => {
           const color = i === 0 ? c.gold : c.muted;
           return (
@@ -224,14 +234,16 @@ const s = StyleSheet.create({
   progress: { flexDirection: "row", gap: 6, marginTop: 14 },
   step: { flex: 1, height: 4, borderRadius: 2, backgroundColor: c.skeleton },
   tabBar: {
+    position: "absolute",
+    left: 20,
+    right: 20,
     flexDirection: "row",
-    marginHorizontal: 20,
-    marginBottom: 12,
     paddingVertical: 12,
     borderRadius: 36,
     borderWidth: 1,
     borderColor: c.border,
-    backgroundColor: c.bg,
+    backgroundColor: c.card,
+    elevation: 8,
   },
   tab: { flex: 1, alignItems: "center", gap: 5 },
   tabLabel: { fontSize: 10 },
