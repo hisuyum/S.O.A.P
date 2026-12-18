@@ -98,9 +98,9 @@ export default function HomeScreen() {
           </View>
           <View style={s.row}>
             <Text style={s.label}>
-              ¹ The Lord is my shepherd, I lack nothing. ² He makes me lie down
-              in green pastures, he leads me beside quiet waters, ³ he refreshes
-              my soul.
+              The Lord is my shepherd, I lack nothing. He makes me lie down in
+              green pastures, he leads me beside quiet waters, he refreshes my
+              soul. He guides me along the right paths for his name’s sake.
             </Text>
           </View>
           <Text style={[s.label, { marginTop: 14 }]}>Psalm 23:1–3 · NIV</Text>
