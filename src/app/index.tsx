@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 import ForgotPasswordScreen from "../components/ForgotPasswordScreen";
+import GuestNameScreen from "../components/GuessNameScreen";
 import LoadingScreen from "../components/LoadingScreen";
 import LoginScreen from "../components/LoginScreen";
 import MainApp from "../components/MainApp";
@@ -14,6 +15,7 @@ type Step =
   | "welcome"
   | "signup"
   | "login"
+  | "guestName"
   | "forgot"
   | "reset"
   | "home";
@@ -21,6 +23,8 @@ type Step =
 export default function Index() {
   const [step, setStep] = useState<Step>("loading");
   const [pendingEmail, setPendingEmail] = useState("");
+  const [guestName, setGuestName] = useState("");
+  const [guestFrom, setGuestFrom] = useState<Step>("welcome");
 
   // Skip the welcome screen if the user is already logged in.
   const hasSession = useRef(false);
@@ -33,6 +37,12 @@ export default function Index() {
     () => setStep(hasSession.current ? "home" : "welcome"),
     [],
   );
+
+  // "Continue as guest" asks for a name first; Back returns to where you were.
+  const goGuest = (from: Step) => {
+    setGuestFrom(from);
+    setStep("guestName");
+  };
 
   // ---- Sign up (no confirmation email) ----
   const handleSignUp = async ({
@@ -62,6 +72,7 @@ export default function Index() {
       );
       return;
     }
+    setGuestName("");
     setStep("home");
   };
 
@@ -81,13 +92,31 @@ export default function Index() {
       Alert.alert("Couldn't log in", error.message);
       return;
     }
+    setGuestName("");
     setStep("home");
   };
 
   // ---- Forgot / reset password (still uses an emailed code) ----
   const handleForgot = async (email: string) => {
-    const { error } = await supabase.auth.resetPasswordForEmail(email);
-    if (error) throw error;
+    const request = supabase.auth.resetPasswordForEmail(email);
+    request.catch(() => {});
+
+    // Supabase's built-in email sender can be very slow, so don't wait forever.
+    const result = await Promise.race([
+      request,
+      new Promise<"timeout">((resolve) =>
+        setTimeout(() => resolve("timeout"), 12000),
+      ),
+    ]);
+
+    if (result === "timeout") {
+      Alert.alert(
+        "Sending is slow",
+        "Your code may take a few minutes to arrive. Check your inbox and spam folder.",
+      );
+    } else if (result.error) {
+      throw result.error;
+    }
     setPendingEmail(email);
     setStep("reset");
   };
@@ -104,6 +133,7 @@ export default function Index() {
     if (updated.error) throw updated.error;
 
     Alert.alert("Password updated", "You're now logged in.");
+    setGuestName("");
     setStep("home");
   };
 
@@ -116,7 +146,7 @@ export default function Index() {
       <WelcomeScreen
         onCreateAccount={() => setStep("signup")}
         onLogin={() => setStep("login")}
-        onGuest={() => setStep("home")}
+        onGuest={() => goGuest("welcome")}
       />
     );
   }
@@ -125,7 +155,7 @@ export default function Index() {
     return (
       <SignUpScreen
         onSubmit={handleSignUp}
-        onGuest={() => setStep("home")}
+        onGuest={() => goGuest("signup")}
         onLogin={() => setStep("login")}
       />
     );
@@ -135,9 +165,21 @@ export default function Index() {
     return (
       <LoginScreen
         onSubmit={handleLogin}
-        onGuest={() => setStep("home")}
+        onGuest={() => goGuest("login")}
         onForgotPassword={() => setStep("forgot")}
         onSignUp={() => setStep("signup")}
+      />
+    );
+  }
+
+  if (step === "guestName") {
+    return (
+      <GuestNameScreen
+        onContinue={(name) => {
+          setGuestName(name);
+          setStep("home");
+        }}
+        onBack={() => setStep(guestFrom)}
       />
     );
   }
@@ -161,5 +203,5 @@ export default function Index() {
     );
   }
 
-  return <MainApp onLogout={() => setStep("welcome")} />;
+  return <MainApp guestName={guestName} onLogout={() => setStep("welcome")} />;
 }

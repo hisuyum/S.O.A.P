@@ -12,6 +12,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { useGreeting } from "./useGreeting";
 
 const c = {
   bg: "#0F1013",
@@ -25,14 +26,6 @@ const c = {
 };
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
-
-const tabs: { label: string; icon: IconName }[] = [
-  { label: "Home", icon: "home-outline" },
-  { label: "Journal", icon: "book-outline" },
-  { label: "New", icon: "add-circle-outline" },
-  { label: "Verses", icon: "bookmark-outline" },
-  { label: "Me", icon: "person-outline" },
-];
 
 function Card({ children }: { children: ReactNode }) {
   return <View style={s.card}>{children}</View>;
@@ -70,8 +63,9 @@ function Button({
   );
 }
 
-export default function HomeScreen() {
+export default function HomeScreen({ name }: { name: string }) {
   const insets = useSafeAreaInsets();
+  const greeting = useGreeting();
   return (
     <SafeAreaView style={s.screen} edges={["top", "left", "right"]}>
       <ScrollView
@@ -83,8 +77,8 @@ export default function HomeScreen() {
       >
         <View style={s.row}>
           <View>
-            <Text style={s.greeting}>Good morning</Text>
-            <Text style={s.name}>Marc</Text>
+            <Text style={s.greeting}>{greeting}</Text>
+            <Text style={s.name}>{name}</Text>
           </View>
           <View style={s.streak}>
             <Text style={s.streakText}>Streak · 5 days</Text>
@@ -163,18 +157,6 @@ export default function HomeScreen() {
           <Ionicons name="chevron-forward" size={18} color={c.muted} />
         </Pressable>
       </ScrollView>
-
-      <View style={[s.tabBar, { bottom: insets.bottom + 12 }]}>
-        {tabs.map((tab, i) => {
-          const color = i === 0 ? c.gold : c.muted;
-          return (
-            <Pressable key={tab.label} style={s.tab} accessibilityRole="tab">
-              <Ionicons name={tab.icon} size={22} color={color} />
-              <Text style={[s.tabLabel, { color }]}>{tab.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
     </SafeAreaView>
   );
 }
@@ -233,18 +215,4 @@ const s = StyleSheet.create({
   cardHeading: { color: c.text, fontSize: 14, fontWeight: "700" },
   progress: { flexDirection: "row", gap: 6, marginTop: 14 },
   step: { flex: 1, height: 4, borderRadius: 2, backgroundColor: c.skeleton },
-  tabBar: {
-    position: "absolute",
-    left: 20,
-    right: 20,
-    flexDirection: "row",
-    paddingVertical: 12,
-    borderRadius: 36,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.card,
-    elevation: 8,
-  },
-  tab: { flex: 1, alignItems: "center", gap: 5 },
-  tabLabel: { fontSize: 10 },
 });

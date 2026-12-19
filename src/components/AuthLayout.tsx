@@ -21,6 +21,7 @@ type LayoutProps = {
   subtitle: string;
   children: ReactNode;
   footer?: ReactNode;
+  centered?: boolean; // vertically center the whole form on the screen
 };
 
 export default function AuthLayout({
@@ -28,6 +29,7 @@ export default function AuthLayout({
   subtitle,
   children,
   footer,
+  centered,
 }: LayoutProps) {
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   useEffect(() => {
@@ -52,6 +54,7 @@ export default function AuthLayout({
         <ScrollView
           contentContainerStyle={[
             s.content,
+            centered && s.centered,
             { paddingBottom: keyboardOpen ? 300 : 40 },
           ]}
           keyboardShouldPersistTaps="handled"
@@ -71,7 +74,7 @@ export default function AuthLayout({
 
           {children}
 
-          <View style={s.spacer} />
+          {!centered && <View style={s.spacer} />}
           {footer}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -190,6 +193,7 @@ const s = StyleSheet.create({
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: "#0F1013" },
   content: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 40 },
+  centered: { justifyContent: "center" },
   hero: { alignItems: "center", marginBottom: 20 },
   letters: { flexDirection: "row", gap: 11 },
   tile: {

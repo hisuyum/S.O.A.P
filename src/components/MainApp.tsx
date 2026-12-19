@@ -14,10 +14,15 @@ const titles: Record<Tab, string> = {
   me: "Me",
 };
 
-export default function MainApp({ onLogout }: { onLogout: () => void }) {
+type Props = {
+  guestName: string; // name typed on the guest screen ("" if signed in)
+  onLogout: () => void;
+};
+
+export default function MainApp({ guestName, onLogout }: Props) {
   const [tab, setTab] = useState<Tab>("home");
   const [showAccount, setShowAccount] = useState(false);
-  const [name, setName] = useState("Guest");
+  const [name, setName] = useState(guestName || "Guest");
   const [email, setEmail] = useState<string | null>(null); // null = guest
 
   // Use the details saved at sign-up; guests have no account.
@@ -83,7 +88,7 @@ export default function MainApp({ onLogout }: { onLogout: () => void }) {
 
   return (
     <View style={s.root}>
-      {tab === "home" && <HomeScreen />}
+      {tab === "home" && <HomeScreen name={name} />}
       {tab === "me" && (
         <ProfileScreen name={name} onAccount={() => setShowAccount(true)} />
       )}
