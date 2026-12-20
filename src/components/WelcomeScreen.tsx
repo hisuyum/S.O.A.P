@@ -1,17 +1,13 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import GoogleButton from "./GoogleButton";
 
 type Props = {
-  onCreateAccount: () => void;
+  onGoogle: () => Promise<void>;
   onGuest: () => void;
-  onLogin: () => void;
 };
 
-export default function WelcomeScreen({
-  onCreateAccount,
-  onGuest,
-  onLogin,
-}: Props) {
+export default function WelcomeScreen({ onGoogle, onGuest }: Props) {
   return (
     <SafeAreaView style={s.screen}>
       <View style={s.hero}>
@@ -29,30 +25,17 @@ export default function WelcomeScreen({
       </View>
 
       <View style={s.actions}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={onCreateAccount}
-          style={({ pressed }) => [s.button, s.primary, pressed && s.pressed]}
-        >
-          <Text style={s.primaryText}>Create account</Text>
-        </Pressable>
+        <GoogleButton primary onPress={onGoogle} />
 
         <Pressable
           accessibilityRole="button"
           onPress={onGuest}
-          style={({ pressed }) => [s.button, s.secondary, pressed && s.pressed]}
+          style={({ pressed }) => [s.guest, pressed && { opacity: 0.7 }]}
         >
-          <Text style={s.secondaryText}>Continue as guest</Text>
+          <Text style={s.guestText}>Continue as guest</Text>
         </Pressable>
 
         <Text style={s.note}>Guest entries stay on this device only.</Text>
-
-        <Text style={s.login}>
-          Already have an account?{" "}
-          <Text style={s.loginLink} onPress={onLogin} accessibilityRole="link">
-            Log in
-          </Text>
-        </Text>
       </View>
     </SafeAreaView>
   );
@@ -88,29 +71,21 @@ const s = StyleSheet.create({
     marginTop: 18,
     paddingHorizontal: 20,
   },
-  actions: { paddingBottom: 16 },
-  button: {
+  actions: { paddingBottom: 28 },
+  guest: {
     height: 46,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#2A2C33",
     alignItems: "center",
     justifyContent: "center",
+    marginTop: 14,
   },
-  primary: { backgroundColor: "#E2B659" },
-  primaryText: { color: "#15130D", fontSize: 14, fontWeight: "500" },
-  secondary: { borderWidth: 1, borderColor: "#2A2C33", marginTop: 14 },
-  secondaryText: { color: "#ECEDEF", fontSize: 14, fontWeight: "500" },
-  pressed: { opacity: 0.7 },
+  guestText: { color: "#ECEDEF", fontSize: 14, fontWeight: "500" },
   note: {
     color: "#8E9099",
     fontSize: 11.5,
     textAlign: "center",
     marginTop: 18,
   },
-  login: {
-    color: "#8E9099",
-    fontSize: 13,
-    textAlign: "center",
-    marginTop: 18,
-  },
-  loginLink: { color: "#E2B659" },
 });

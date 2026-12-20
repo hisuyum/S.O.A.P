@@ -66,7 +66,7 @@ export default function AccountScreen({ email, onBack, onLogout }: Props) {
             <ActivityIndicator color={isGuest ? "#15130D" : "#E5645B"} />
           ) : (
             <Text style={isGuest ? s.primaryText : s.dangerText}>
-              {isGuest ? "Log in or create account" : "Log out"}
+              {isGuest ? "Go to sign in" : "Log out"}
             </Text>
           )}
         </Pressable>
