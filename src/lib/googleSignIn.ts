@@ -1,3 +1,4 @@
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { supabase } from "./supabase";
@@ -7,9 +8,16 @@ WebBrowser.maybeCompleteAuthSession();
 // Opens Google's sign-in page in a browser window, then logs the user in.
 // Returns true when signed in, false if the user closed the window.
 export async function signInWithGoogle(): Promise<boolean> {
-  // In Expo Go this looks like exp://192.168.x.x:8081/--/google-auth
-  // Add it (or exp://**) to Supabase > Authentication > URL Configuration.
-  const redirectTo = Linking.createURL("google-auth");
+  // Expo Go can only receive exp:// links, never your own scheme (soap://),
+  // so build that address by hand when running inside Expo Go.
+  // Add the printed address to Supabase > Authentication > URL Configuration.
+  const inExpoGo =
+    Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+  const hostUri = Constants.expoConfig?.hostUri; // e.g. 192.168.1.5:8081
+  const redirectTo =
+    inExpoGo && hostUri
+      ? `exp://${hostUri}/--/google-auth`
+      : Linking.createURL("google-auth");
   console.log("Google redirect URL:", redirectTo);
 
   const { data, error } = await supabase.auth.signInWithOAuth({
