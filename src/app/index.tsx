@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { Alert } from "react-native";
 import GuestNameScreen from "../components/GuessNameScreen";
 import LoadingScreen from "../components/LoadingScreen";
@@ -14,16 +14,10 @@ export default function Index() {
   const [guestName, setGuestName] = useState("");
 
   // Skip the welcome screen if the user is already signed in.
-  const hasSession = useRef(false);
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      hasSession.current = !!data.session;
-    });
+  const finishLoading = useCallback(async () => {
+    const { data } = await supabase.auth.getSession();
+    setStep(data.session ? "home" : "welcome");
   }, []);
-  const finishLoading = useCallback(
-    () => setStep(hasSession.current ? "home" : "welcome"),
-    [],
-  );
 
   // Google opens a browser window; false means the user closed it.
   const handleGoogle = async () => {
