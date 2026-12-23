@@ -1,5 +1,11 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import { Alert, BackHandler, StyleSheet, Text, View } from "react-native";
+import {
+  countGuestEntries,
+  deleteGuestData,
+  moveGuestEntriesTo,
+} from "../lib/localStore";
 import { supabase } from "../lib/supabase";
 import AccountScreen from "./AccountScreen";
 import HomeScreen from "./HomeScreen";
@@ -16,14 +22,33 @@ const titles: Record<Tab, string> = {
 
 type Props = {
   guestName: string; // name typed on the guest screen ("" if signed in)
+  initialTab?: Tab; // which tab to open first
   onLogout: () => void;
 };
 
-export default function MainApp({ guestName, onLogout }: Props) {
-  const [tab, setTab] = useState<Tab>("home");
+export default function MainApp({ guestName, initialTab, onLogout }: Props) {
+  const [tab, setTab] = useState<Tab>(initialTab ?? "home");
   const [showAccount, setShowAccount] = useState(false);
   const [name, setName] = useState(guestName || "Guest");
   const [email, setEmail] = useState<string | null>(null); // null = guest
+
+  // First time a signed-in user opens the app with guest entries on this
+  // phone, ask once whether to move them into the account.
+  const offerToMoveGuestEntries = async (userId: string) => {
+    const key = `movePrompted:${userId}`;
+    if (await AsyncStorage.getItem(key)) return;
+    const count = await countGuestEntries();
+    if (count === 0) return;
+    await AsyncStorage.setItem(key, "1");
+    Alert.alert(
+      "Move your guest entries?",
+      `You have ${count} ${count === 1 ? "entry" : "entries"} written as a guest on this phone. Move ${count === 1 ? "it" : "them"} into your account?`,
+      [
+        { text: "Keep separate", style: "cancel" },
+        { text: "Move", onPress: () => moveGuestEntriesTo(userId) },
+      ],
+    );
+  };
 
   // Use the details saved at sign-up; guests have no account.
   useEffect(() => {
@@ -31,8 +56,9 @@ export default function MainApp({ guestName, onLogout }: Props) {
       const user = data.session?.user;
       if (!user) return;
       setEmail(user.email ?? null);
-      const saved = user.user_metadata?.name;
+      const saved = user.user_metadata?.name ?? user.user_metadata?.full_name;
       if (typeof saved === "string" && saved) setName(saved);
+      offerToMoveGuestEntries(user.id);
     });
   }, []);
 
@@ -76,12 +102,30 @@ export default function MainApp({ guestName, onLogout }: Props) {
       ]);
     });
 
+  const confirmDeleteGuestData = () =>
+    Alert.alert(
+      "Delete guest data?",
+      "This removes your guest name and every entry written as a guest on this phone. It can't be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            await deleteGuestData();
+            onLogout();
+          },
+        },
+      ],
+    );
+
   if (showAccount) {
     return (
       <AccountScreen
         email={email}
         onBack={() => setShowAccount(false)}
         onLogout={confirmLogout}
+        onDeleteGuestData={email === null ? confirmDeleteGuestData : undefined}
       />
     );
   }

@@ -1,0 +1,314 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+const c = {
+  bg: "#0F1013",
+  card: "#1A1B20",
+  border: "#2A2C33",
+  text: "#ECEDEF",
+  muted: "#8E9099",
+  gold: "#E2B659",
+  onGold: "#15130D",
+};
+
+const STEPS = 3;
+const TIMES = [
+  "5:30 AM",
+  "6:00 AM",
+  "6:30 AM",
+  "7:00 AM",
+  "8:00 AM",
+  "9:00 PM",
+];
+
+const SOAP = [
+  { letter: "S", word: "Scripture", text: "Read a passage slowly." },
+  { letter: "O", word: "Observation", text: "What do you notice in it?" },
+  { letter: "A", word: "Application", text: "What will you do about it?" },
+  { letter: "P", word: "Prayer", text: "Talk to God about it." },
+];
+
+type Props = {
+  // true = the user chose to start their first SOAP right away
+  onFinish: (startFirst: boolean) => void;
+};
+
+function PrimaryButton({
+  label,
+  onPress,
+}: {
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [s.button, s.primary, pressed && s.pressed]}
+    >
+      <Text style={s.primaryText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function GhostButton({
+  label,
+  onPress,
+}: {
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [s.button, s.ghost, pressed && s.pressed]}
+    >
+      <Text style={s.ghostText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export default function OnboardingScreen({ onFinish }: Props) {
+  const [step, setStep] = useState(0);
+  const [pick, setPick] = useState("6:30 AM");
+  const [reminder, setReminder] = useState<string | null>(null);
+
+  // Remember that onboarding was seen so it only shows once.
+  const finish = async (startFirst: boolean) => {
+    try {
+      await AsyncStorage.setItem("onboardingSeen", "1");
+      if (reminder) await AsyncStorage.setItem("reminderTime", reminder);
+    } catch {
+      // not critical: worst case the intro shows again next time
+    }
+    onFinish(startFirst);
+  };
+
+  const next = () => setStep((n) => Math.min(n + 1, STEPS - 1));
+
+  return (
+    <SafeAreaView style={s.screen}>
+      <View style={s.topRow}>
+        {step > 0 ? (
+          <Pressable
+            onPress={() => setStep((n) => n - 1)}
+            hitSlop={12}
+            accessibilityRole="button"
+          >
+            <Text style={s.topText}>Back</Text>
+          </Pressable>
+        ) : (
+          <View />
+        )}
+        <Pressable
+          onPress={() => finish(false)}
+          hitSlop={12}
+          accessibilityRole="button"
+        >
+          <Text style={s.topText}>Skip for now</Text>
+        </Pressable>
+      </View>
+
+      <View style={s.body}>
+        {step === 0 && (
+          <>
+            <Text style={s.title}>Meet S.O.A.P.</Text>
+            <Text style={s.subtitle}>
+              A simple way to spend time in God's Word each day.
+            </Text>
+            <View style={s.list}>
+              {SOAP.map((item) => (
+                <View key={item.letter} style={s.soapRow}>
+                  <View style={s.tile}>
+                    <Text style={s.tileLetter}>{item.letter}</Text>
+                  </View>
+                  <View style={s.soapText}>
+                    <Text style={s.word}>{item.word}</Text>
+                    <Text style={s.detail}>{item.text}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </>
+        )}
+
+        {step === 1 && (
+          <>
+            <Text style={s.title}>When do you want to write?</Text>
+            <Text style={s.subtitle}>
+              Pick a daily reminder. You can change it any time in Me.
+            </Text>
+            <View style={s.chips}>
+              {TIMES.map((time) => {
+                const selected = time === pick;
+                return (
+                  <Pressable
+                    key={time}
+                    onPress={() => setPick(time)}
+                    style={[s.chip, selected && s.chipSelected]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                  >
+                    <Text style={[s.chipText, selected && { color: c.gold }]}>
+                      {time}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <Text style={s.title}>Write your first one</Text>
+            <Text style={s.subtitle}>
+              Start with today's verse. It takes about 10 minutes.
+            </Text>
+            <View style={s.card}>
+              <Text style={s.cardLabel}>TODAY'S VERSE</Text>
+              <Text style={s.cardTitle}>Psalm 23:1–3</Text>
+              <Text style={s.cardLabel}>
+                Scripture · Observation · Application · Prayer
+              </Text>
+            </View>
+          </>
+        )}
+      </View>
+
+      <View style={s.footer}>
+        <View style={s.dots}>
+          {Array.from({ length: STEPS }).map((_, i) => (
+            <View key={i} style={[s.dot, i === step && s.dotActive]} />
+          ))}
+        </View>
+
+        {step === 0 && <PrimaryButton label="Next" onPress={next} />}
+
+        {step === 1 && (
+          <>
+            <PrimaryButton
+              label="Set reminder"
+              onPress={() => {
+                setReminder(pick);
+                next();
+              }}
+            />
+            <GhostButton
+              label="Not now"
+              onPress={() => {
+                setReminder(null);
+                next();
+              }}
+            />
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <PrimaryButton
+              label="Start my first SOAP"
+              onPress={() => finish(true)}
+            />
+            <GhostButton label="Skip for now" onPress={() => finish(false)} />
+          </>
+        )}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.bg, paddingHorizontal: 20 },
+  topRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingTop: 12,
+    minHeight: 40,
+  },
+  topText: { color: c.muted, fontSize: 13.5 },
+  body: { flex: 1, justifyContent: "center" },
+  title: { color: c.text, fontSize: 26, fontWeight: "700" },
+  subtitle: {
+    color: c.muted,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 12,
+    marginBottom: 28,
+  },
+  list: { gap: 14 },
+  soapRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    backgroundColor: c.card,
+    borderWidth: 1,
+    borderColor: c.border,
+    borderRadius: 16,
+    padding: 14,
+  },
+  tile: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: c.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tileLetter: { color: c.gold, fontSize: 18, fontWeight: "700" },
+  soapText: { flex: 1 },
+  word: { color: c.text, fontSize: 15, fontWeight: "700" },
+  detail: { color: c.muted, fontSize: 13, marginTop: 3 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  chip: {
+    width: "30%",
+    flexGrow: 1,
+    height: 46,
+    borderRadius: 23,
+    borderWidth: 1,
+    borderColor: c.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  chipSelected: { borderColor: c.gold },
+  chipText: { color: c.text, fontSize: 14 },
+  card: {
+    backgroundColor: c.card,
+    borderWidth: 1,
+    borderColor: c.border,
+    borderRadius: 16,
+    padding: 16,
+  },
+  cardLabel: { color: c.muted, fontSize: 11.5 },
+  cardTitle: {
+    color: c.text,
+    fontSize: 21,
+    fontWeight: "700",
+    marginVertical: 10,
+  },
+  footer: { paddingBottom: 24 },
+  dots: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 8,
+    marginBottom: 20,
+  },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.border },
+  dotActive: { backgroundColor: c.gold, width: 22 },
+  button: {
+    height: 46,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  primary: { backgroundColor: c.gold },
+  primaryText: { color: c.onGold, fontSize: 14, fontWeight: "500" },
+  ghost: { borderWidth: 1, borderColor: c.border, marginTop: 12 },
+  ghostText: { color: c.text, fontSize: 14, fontWeight: "500" },
+  pressed: { opacity: 0.7 },
+});

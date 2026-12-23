@@ -13,9 +13,15 @@ type Props = {
   email: string | null; // null = guest
   onBack: () => void;
   onLogout: () => Promise<void>;
+  onDeleteGuestData?: () => void; // guests only
 };
 
-export default function AccountScreen({ email, onBack, onLogout }: Props) {
+export default function AccountScreen({
+  email,
+  onBack,
+  onLogout,
+  onDeleteGuestData,
+}: Props) {
   const [busy, setBusy] = useState(false);
   const isGuest = email === null;
 
@@ -47,7 +53,7 @@ export default function AccountScreen({ email, onBack, onLogout }: Props) {
           <Text style={s.label}>{isGuest ? "GUEST" : "SIGNED IN AS"}</Text>
           <Text style={s.value}>
             {isGuest
-              ? "You're using the app as a guest. Entries stay on this device only."
+              ? "You're using the app as a guest. Entries stay on this device only, and they stay here when you sign in or out. Deleting them can't be undone."
               : email}
           </Text>
         </View>
@@ -70,6 +76,20 @@ export default function AccountScreen({ email, onBack, onLogout }: Props) {
             </Text>
           )}
         </Pressable>
+
+        {isGuest && onDeleteGuestData && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={onDeleteGuestData}
+            style={({ pressed }) => [
+              s.button,
+              s.danger,
+              pressed && { opacity: 0.7 },
+            ]}
+          >
+            <Text style={s.dangerText}>Delete my guest data</Text>
+          </Pressable>
+        )}
       </View>
     </SafeAreaView>
   );

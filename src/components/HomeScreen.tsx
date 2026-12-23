@@ -13,6 +13,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { useGreeting } from "./useGreeting";
+import { useVerseOfTheDay } from "./useVerseOfTheDay";
 
 const c = {
   bg: "#0F1013",
@@ -66,6 +67,7 @@ function Button({
 export default function HomeScreen({ name }: { name: string }) {
   const insets = useSafeAreaInsets();
   const greeting = useGreeting();
+  const votd = useVerseOfTheDay();
   return (
     <SafeAreaView style={s.screen} edges={["top", "left", "right"]}>
       <ScrollView
@@ -88,21 +90,23 @@ export default function HomeScreen({ name }: { name: string }) {
         <Card>
           <View style={s.row}>
             <Text style={s.label}>VERSE OF THE DAY</Text>
-            <Text style={s.label}>Nov 28</Text>
+            <Text style={s.label}>{votd.dateLabel}</Text>
           </View>
           <View style={s.row}>
-            <Text style={s.label}>
-              The Lord is my shepherd, I lack nothing. He makes me lie down in
-              green pastures, he leads me beside quiet waters, he refreshes my
-              soul. He guides me along the right paths for his name’s sake.
-            </Text>
+            <Text style={s.label}>{votd.verse.text}</Text>
           </View>
-          <Text style={[s.label, { marginTop: 14 }]}>Psalm 23:1–3 · NIV</Text>
+          <Text style={[s.label, { marginTop: 14 }]}>
+            {votd.verse.ref} · {votd.version}
+          </Text>
           <View style={s.actions}>
             <Button label="Write SOAP" primary flex={1} />
             <Button
               label="Share"
-              onPress={() => Share.share({ message: "Psalm 23:1–3 (NIV)" })}
+              onPress={() =>
+                Share.share({
+                  message: `${votd.verse.text} — ${votd.verse.ref} (${votd.version})`,
+                })
+              }
             />
             <Button label="Save" />
           </View>

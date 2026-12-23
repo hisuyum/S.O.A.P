@@ -1,83 +1,145 @@
+// King James Version
 export const verses = [
   {
     ref: "Psalm 119:105",
-    text: "Your word is a lamp for my feet, a light on my path.",
+    text: "Thy word is a lamp unto my feet, and a light unto my path.",
   },
-  { ref: "Psalm 23:1", text: "The Lord is my shepherd, I lack nothing." },
+  { ref: "Psalm 23:1", text: "The LORD is my shepherd; I shall not want." },
   {
     ref: "Psalm 46:1",
-    text: "God is our refuge and strength, an ever-present help in trouble.",
+    text: "God is our refuge and strength, a very present help in trouble.",
   },
   {
     ref: "Psalm 46:10",
-    text: "He says, Be still, and know that I am God; I will be exalted among the nations, I will be exalted in the earth.",
+    text: "Be still, and know that I am God: I will be exalted among the heathen, I will be exalted in the earth.",
   },
   {
     ref: "Psalm 118:24",
-    text: "The Lord has done it this very day; let us rejoice today and be glad.",
+    text: "This is the day which the LORD hath made; we will rejoice and be glad in it.",
   },
   {
     ref: "Proverbs 3:5",
-    text: "Trust in the Lord with all your heart and lean not on your own understanding;",
+    text: "Trust in the LORD with all thine heart; and lean not unto thine own understanding.",
   },
   {
     ref: "Proverbs 3:6",
-    text: "in all your ways submit to him, and he will make your paths straight.",
+    text: "In all thy ways acknowledge him, and he shall direct thy paths.",
   },
   {
     ref: "Isaiah 40:31",
-    text: "but those who hope in the Lord will renew their strength. They will soar on wings like eagles; they will run and not grow weary, they will walk and not be faint.",
+    text: "But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.",
   },
   {
     ref: "Isaiah 41:10",
-    text: "So do not fear, for I am with you; do not be dismayed, for I am your God. I will strengthen you and help you; I will uphold you with my righteous right hand.",
+    text: "Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee; yea, I will uphold thee with the right hand of my righteousness.",
   },
   {
     ref: "Jeremiah 29:11",
-    text: "For I know the plans I have for you,” declares the Lord, “plans to prosper you and not to harm you, plans to give you hope and a future.",
+    text: "For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end.",
   },
   {
     ref: "Matthew 6:33",
-    text: "But seek first his kingdom and his righteousness, and all these things will be given to you as well.",
+    text: "But seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you.",
   },
   {
     ref: "Matthew 11:28",
-    text: "But I tell you, it will be more bearable for Tyre and Sidon on the day of judgment than for you.",
+    text: "Come unto me, all ye that labour and are heavy laden, and I will give you rest.",
   },
   {
     ref: "John 3:16",
-    text: "For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life.",
+    text: "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.",
   },
   {
     ref: "John 14:6",
-    text: "Jesus answered, I am the way and the truth and the life. No one comes to the Father except through me.",
+    text: "Jesus saith unto him, I am the way, the truth, and the life: no man cometh unto the Father, but by me.",
   },
   {
     ref: "John 15:5",
-    text: "I am the vine; you are the branches. If you remain in me and I in you, you will bear much fruit; apart from me you can do nothing.",
+    text: "I am the vine, ye are the branches: He that abideth in me, and I in him, the same bringeth forth much fruit: for without me ye can do nothing.",
   },
   {
     ref: "Romans 8:28",
-    text: "And we know that in all things God works for the good of those who love him, who have been called according to his purpose.",
+    text: "And we know that all things work together for good to them that love God, to them who are the called according to his purpose.",
   },
   {
     ref: "Philippians 4:6",
-    text: "Do not be anxious about anything, but in every situation, by prayer and petition, with thanksgiving, present your requests to God.",
+    text: "Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God.",
   },
   {
     ref: "Philippians 4:13",
-    text: "I can do all this through him who gives me strength.",
+    text: "I can do all things through Christ which strengtheneth me.",
   },
   {
     ref: "Joshua 1:9",
-    text: "Have I not commanded you? Be strong and courageous. Do not be afraid; do not be discouraged, for the Lord your God will be with you wherever you go.",
+    text: "Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest.",
   },
   {
     ref: "1 Peter 5:7",
-    text: "Cast all your anxiety on him because he cares for you.",
+    text: "Casting all your care upon him; for he careth for you.",
   },
   {
-    ref: "Deuteronomy 31:8",
-    text: "The Lord himself goes before you and will be with you; he will never leave you nor forsake you. Do not be afraid; do not be discouraged.",
+    ref: "Psalm 23:1-3",
+    text: "The LORD is my shepherd; I shall not want. He maketh me to lie down in green pastures: he leadeth me beside the still waters. He restoreth my soul: he leadeth me in the paths of righteousness for his name's sake.",
   },
+  {
+    ref: "Psalm 27:1",
+    text: "The LORD is my light and my salvation; whom shall I fear? the LORD is the strength of my life; of whom shall I be afraid?",
+  },
+  {
+    ref: "Psalm 34:8",
+    text: "O taste and see that the LORD is good: blessed is the man that trusteth in him.",
+  },
+  {
+    ref: "Psalm 37:4",
+    text: "Delight thyself also in the LORD; and he shall give thee the desires of thine heart.",
+  },
+  {
+    ref: "Psalm 121:1-2",
+    text: "I will lift up mine eyes unto the hills, from whence cometh my help. My help cometh from the LORD, which made heaven and earth.",
+  },
+  {
+    ref: "Proverbs 16:3",
+    text: "Commit thy works unto the LORD, and thy thoughts shall be established.",
+  },
+  {
+    ref: "Isaiah 26:3",
+    text: "Thou wilt keep him in perfect peace, whose mind is stayed on thee: because he trusteth in thee.",
+  },
+  {
+    ref: "Lamentations 3:22-23",
+    text: "It is of the LORD'S mercies that we are not consumed, because his compassions fail not. They are new every morning: great is thy faithfulness.",
+  },
+  {
+    ref: "Micah 6:8",
+    text: "He hath shewed thee, O man, what is good; and what doth the LORD require of thee, but to do justly, and to love mercy, and to walk humbly with thy God?",
+  },
+  {
+    ref: "Matthew 5:16",
+    text: "Let your light so shine before men, that they may see your good works, and glorify your Father which is in heaven.",
+  },
+  {
+    ref: "John 8:12",
+    text: "Then spake Jesus again unto them, saying, I am the light of the world: he that followeth me shall not walk in darkness, but shall have the light of life.",
+  },
+  {
+    ref: "Romans 12:2",
+    text: "And be not conformed to this world: but be ye transformed by the renewing of your mind, that ye may prove what is that good, and acceptable, and perfect, will of God.",
+  },
+  {
+    ref: "Philippians 4:7",
+    text: "And the peace of God, which passeth all understanding, shall keep your hearts and minds through Christ Jesus.",
+  },
+  {
+    ref: "Colossians 3:23",
+    text: "And whatsoever ye do, do it heartily, as to the Lord, and not unto men;",
+  },
+  {
+    ref: "Hebrews 11:1",
+    text: "Now faith is the substance of things hoped for, the evidence of things not seen.",
+  },
+  {
+    ref: "James 1:5",
+    text: "If any of you lack wisdom, let him ask of God, that giveth to all men liberally, and upbraideth not; and it shall be given him.",
+  },
+  { ref: "1 John 4:19", text: "We love him, because he first loved us." },
 ];

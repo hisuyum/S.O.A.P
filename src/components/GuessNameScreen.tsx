@@ -3,12 +3,17 @@ import { Pressable, StyleSheet, Text } from "react-native";
 import AuthLayout, { Field, PrimaryButton } from "./AuthLayout";
 
 type Props = {
+  initialName?: string; // name saved from an earlier guest session
   onContinue: (name: string) => void;
   onBack: () => void;
 };
 
-export default function GuestNameScreen({ onContinue, onBack }: Props) {
-  const [name, setName] = useState("");
+export default function GuestNameScreen({
+  initialName,
+  onContinue,
+  onBack,
+}: Props) {
+  const [name, setName] = useState(initialName ?? "");
   const [error, setError] = useState<string>();
 
   const submit = () => {

@@ -1,0 +1,98 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+// Everything a guest writes stays on this phone, tagged with owner "guest".
+// Signed-in users' entries are tagged with their account id instead.
+export const GUEST_OWNER = "guest";
+
+const KEYS = {
+  guestName: "guestName",
+  guestActive: "guestActive",
+  entries: "entries",
+};
+
+export type Entry = {
+  id: string;
+  owner: string; // "guest" or an account id
+  createdAt: string;
+  passage: string;
+  scripture: string;
+  observation: string;
+  application: string;
+  prayer: string;
+};
+
+async function readEntries(): Promise<Entry[]> {
+  try {
+    const raw = await AsyncStorage.getItem(KEYS.entries);
+    return raw ? (JSON.parse(raw) as Entry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function writeEntries(entries: Entry[]) {
+  await AsyncStorage.setItem(KEYS.entries, JSON.stringify(entries));
+}
+
+// ---- Guest profile ----
+
+export async function getGuest() {
+  const [name, active] = await Promise.all([
+    AsyncStorage.getItem(KEYS.guestName),
+    AsyncStorage.getItem(KEYS.guestActive),
+  ]);
+  return { name: name ?? "", active: active === "1" };
+}
+
+export async function saveGuest(name: string) {
+  await AsyncStorage.setItem(KEYS.guestName, name);
+  await AsyncStorage.setItem(KEYS.guestActive, "1");
+}
+
+// "Active" only means: reopen the app as this guest. It never deletes data.
+export async function setGuestActive(active: boolean) {
+  await AsyncStorage.setItem(KEYS.guestActive, active ? "1" : "0");
+}
+
+// ---- Entries (used once the Journal and New screens exist) ----
+
+export async function listEntries(owner: string) {
+  const all = await readEntries();
+  return all
+    .filter((e) => e.owner === owner)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function addEntry(
+  owner: string,
+  data: Omit<Entry, "id" | "owner" | "createdAt">,
+) {
+  const entry: Entry = {
+    ...data,
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    owner,
+    createdAt: new Date().toISOString(),
+  };
+  const all = await readEntries();
+  await writeEntries([...all, entry]);
+  return entry;
+}
+
+export async function countGuestEntries() {
+  return (await listEntries(GUEST_OWNER)).length;
+}
+
+// Re-tags guest entries as belonging to the account.
+export async function moveGuestEntriesTo(userId: string) {
+  const all = await readEntries();
+  await writeEntries(
+    all.map((e) => (e.owner === GUEST_OWNER ? { ...e, owner: userId } : e)),
+  );
+}
+
+// Removes the guest name and every guest entry. Account entries are untouched.
+export async function deleteGuestData() {
+  const all = await readEntries();
+  await writeEntries(all.filter((e) => e.owner !== GUEST_OWNER));
+  await AsyncStorage.multiRemove([KEYS.guestName, KEYS.guestActive]);
+}
