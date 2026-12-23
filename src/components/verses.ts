@@ -141,5 +141,12 @@ export const verses = [
     ref: "James 1:5",
     text: "If any of you lack wisdom, let him ask of God, that giveth to all men liberally, and upbraideth not; and it shall be given him.",
   },
-  { ref: "1 John 4:19", text: "We love him, because he first loved us." },
+  {
+    ref: "1 John 4:19",
+    text: "We love him, because he first loved us.",
+  },
+  {
+    ref: "Deuteronomy 31:8",
+    text: "And the LORD, he it is that doth go before thee; he will be with thee, he will not fail thee, neither forsake thee: fear not, neither be dismayed.",
+  },
 ];
