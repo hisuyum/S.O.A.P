@@ -64,7 +64,9 @@ function Button({
   );
 }
 
-export default function HomeScreen({ name }: { name: string }) {
+type HomeProps = { name: string; streak: number; streakLoaded: boolean };
+
+export default function HomeScreen({ name, streak, streakLoaded }: HomeProps) {
   const insets = useSafeAreaInsets();
   const greeting = useGreeting();
   const votd = useVerseOfTheDay();
@@ -82,9 +84,13 @@ export default function HomeScreen({ name }: { name: string }) {
             <Text style={s.greeting}>{greeting}</Text>
             <Text style={s.name}>{name}</Text>
           </View>
-          <View style={s.streak}>
-            <Text style={s.streakText}>Streak · 5 days</Text>
-          </View>
+          {streakLoaded && (
+            <View style={s.streak}>
+              <Text style={s.streakText}>
+                Streak · {streak} {streak === 1 ? "day" : "days"}
+              </Text>
+            </View>
+          )}
         </View>
 
         <Card>

@@ -1,10 +1,20 @@
 import { Ionicons } from "@expo/vector-icons";
-import { ReactNode, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ReactNode, useEffect, useState } from "react";
+import {
+  Alert,
+  AlertButton,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { choosePhoto, getPhoto, removePhoto } from "../lib/profilePhoto";
 
 const c = {
   bg: "#0F1013",
@@ -17,7 +27,6 @@ const c = {
 };
 
 const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
-const ACTIVE_DAYS = 5; // placeholder until streaks are tracked
 const THEMES = ["Dark", "Light", "System"] as const;
 type Theme = (typeof THEMES)[number];
 
@@ -25,6 +34,11 @@ type Prefs = { daily: boolean; verse: boolean; prompts: boolean };
 
 type Props = {
   name: string;
+  owner: string; // "guest" or the account id
+  streak: number;
+  week: boolean[]; // Monday to Sunday: opened that day?
+  streakLoaded: boolean;
+  googlePhoto?: string | null; // profile picture from Google sign-in
   onExport?: () => void;
   onAccount?: () => void;
 };
@@ -83,8 +97,62 @@ function NavRow({
   );
 }
 
-export default function ProfileScreen({ name, onExport, onAccount }: Props) {
+export default function ProfileScreen({
+  name,
+  owner,
+  streak,
+  week,
+  streakLoaded,
+  googlePhoto,
+  onExport,
+  onAccount,
+}: Props) {
   const insets = useSafeAreaInsets();
+
+  // Photo priority: the one the user chose > Google picture > initial letter.
+  const [custom, setCustom] = useState<string | null>(null);
+  const [broken, setBroken] = useState(false);
+  useEffect(() => {
+    getPhoto(owner).then(setCustom);
+  }, [owner]);
+  const photo = custom ?? googlePhoto ?? null;
+  useEffect(() => setBroken(false), [photo]);
+
+  const choose = async () => {
+    try {
+      const uri = await choosePhoto(owner);
+      if (uri) setCustom(uri);
+    } catch {
+      Alert.alert(
+        "Couldn't open your photos",
+        "The photo picker may be missing from this build. Rebuild the app, then try again.",
+      );
+    }
+  };
+  const remove = async () => {
+    await removePhoto(owner);
+    setCustom(null);
+  };
+  const editPhoto = () => {
+    const buttons: AlertButton[] = [
+      { text: "Choose a photo", onPress: choose },
+    ];
+    if (custom) {
+      buttons.push({
+        text: "Remove my photo",
+        style: "destructive",
+        onPress: remove,
+      });
+    }
+    buttons.push({ text: "Cancel", style: "cancel" });
+    Alert.alert(
+      "Profile photo",
+      googlePhoto && !custom
+        ? "Your Google photo is shown until you choose another."
+        : undefined,
+      buttons,
+    );
+  };
   const [theme, setTheme] = useState<Theme>("Dark");
   const [prefs, setPrefs] = useState<Prefs>({
     daily: true,
@@ -97,16 +165,43 @@ export default function ProfileScreen({ name, onExport, onAccount }: Props) {
   return (
     <SafeAreaView style={s.screen} edges={["top", "left", "right"]}>
       <ScrollView
-        contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 100 }]}
+        contentContainerStyle={[
+          s.content,
+          { paddingBottom: insets.bottom + 100 },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <View style={s.header}>
-          <Pressable style={s.photo} accessibilityLabel="Change photo">
-            <Text style={s.photoText}>Photo</Text>
+          <Pressable
+            onPress={editPhoto}
+            style={s.avatarWrap}
+            accessibilityRole="button"
+            accessibilityLabel="Change profile photo"
+          >
+            <View style={s.avatar}>
+              {photo && !broken ? (
+                <Image
+                  source={{ uri: photo }}
+                  style={s.avatarImg}
+                  onError={() => setBroken(true)}
+                />
+              ) : (
+                <Text style={s.initial}>
+                  {name.trim().charAt(0).toUpperCase() || "?"}
+                </Text>
+              )}
+            </View>
+            <View style={s.badge}>
+              <Ionicons name="camera" size={12} color={c.onGold} />
+            </View>
           </Pressable>
           <View>
             <Text style={s.name}>{name}</Text>
-            <Text style={s.streak}>Streak · 5 days</Text>
+            {streakLoaded && (
+              <Text style={s.streak}>
+                Streak · {streak} {streak === 1 ? "day" : "days"}
+              </Text>
+            )}
           </View>
         </View>
 
@@ -114,7 +209,7 @@ export default function ProfileScreen({ name, onExport, onAccount }: Props) {
           <Text style={s.label}>THIS WEEK</Text>
           <View style={s.week}>
             {DAYS.map((day, i) => {
-              const active = i < ACTIVE_DAYS;
+              const active = week[i];
               return (
                 <View key={i} style={[s.day, active && s.dayActive]}>
                   <Text style={[s.dayText, active && { color: c.gold }]}>
@@ -177,18 +272,39 @@ export default function ProfileScreen({ name, onExport, onAccount }: Props) {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.bg },
   content: { padding: 20, gap: 15 },
-  header: { flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 4 },
-  photo: {
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    marginBottom: 4,
+  },
+  avatarWrap: { width: 64, height: 64 },
+  avatar: {
     width: 64,
     height: 64,
     borderRadius: 32,
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderStyle: "dashed",
     borderColor: c.border,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
   },
-  photoText: { color: c.muted, fontSize: 12.5 },
+  avatarImg: { width: "100%", height: "100%" },
+  initial: { color: c.gold, fontSize: 26, fontWeight: "700" },
+  badge: {
+    position: "absolute",
+    right: -2,
+    bottom: -2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: c.gold,
+    borderWidth: 2,
+    borderColor: c.bg,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   name: { color: c.text, fontSize: 22, fontWeight: "700" },
   streak: { color: c.muted, fontSize: 12.5, marginTop: 4 },
   card: {
@@ -199,7 +315,11 @@ const s = StyleSheet.create({
     padding: 14,
   },
   label: { color: c.muted, fontSize: 11.5 },
-  week: { flexDirection: "row", justifyContent: "space-between", marginTop: 14 },
+  week: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 14,
+  },
   day: {
     width: 34,
     height: 34,

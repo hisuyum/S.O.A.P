@@ -6,11 +6,13 @@ import {
   deleteGuestData,
   moveGuestEntriesTo,
 } from "../lib/localStore";
+import { removePhoto } from "../lib/profilePhoto";
 import { supabase } from "../lib/supabase";
 import AccountScreen from "./AccountScreen";
 import HomeScreen from "./HomeScreen";
 import ProfileScreen from "./ProfileScreen";
 import TabBar, { Tab } from "./TabBar";
+import { useStreak } from "./useStreak";
 
 const titles: Record<Tab, string> = {
   home: "Home",
@@ -31,6 +33,9 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
   const [showAccount, setShowAccount] = useState(false);
   const [name, setName] = useState(guestName || "Guest");
   const [email, setEmail] = useState<string | null>(null); // null = guest
+  const [owner, setOwner] = useState("guest");
+  const [checked, setChecked] = useState(false); // session lookup finished
+  const [googlePhoto, setGooglePhoto] = useState<string | null>(null);
 
   // First time a signed-in user opens the app with guest entries on this
   // phone, ask once whether to move them into the account.
@@ -54,13 +59,24 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       const user = data.session?.user;
-      if (!user) return;
+      if (!user) {
+        setChecked(true);
+        return;
+      }
+      setChecked(true);
       setEmail(user.email ?? null);
       const saved = user.user_metadata?.name ?? user.user_metadata?.full_name;
       if (typeof saved === "string" && saved) setName(saved);
+      setOwner(user.id);
+      const meta = user.user_metadata ?? {};
+      const picture = meta.avatar_url ?? meta.picture; // set by Google sign-in
+      if (typeof picture === "string" && picture) setGooglePhoto(picture);
       offerToMoveGuestEntries(user.id);
     });
   }, []);
+
+  // Wait until we know who is using the app before counting the day.
+  const { streak, week, loaded } = useStreak(checked ? owner : null);
 
   // Android back button closes the account screen instead of the app.
   useEffect(() => {
@@ -113,6 +129,7 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
           style: "destructive",
           onPress: async () => {
             await deleteGuestData();
+            await removePhoto("guest");
             onLogout();
           },
         },
@@ -132,9 +149,19 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
 
   return (
     <View style={s.root}>
-      {tab === "home" && <HomeScreen name={name} />}
+      {tab === "home" && (
+        <HomeScreen name={name} streak={streak} streakLoaded={loaded} />
+      )}
       {tab === "me" && (
-        <ProfileScreen name={name} onAccount={() => setShowAccount(true)} />
+        <ProfileScreen
+          name={name}
+          owner={owner}
+          googlePhoto={googlePhoto}
+          streak={streak}
+          week={week}
+          streakLoaded={loaded}
+          onAccount={() => setShowAccount(true)}
+        />
       )}
       {tab !== "home" && tab !== "me" && (
         <View style={s.placeholder}>
