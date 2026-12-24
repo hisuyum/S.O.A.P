@@ -10,6 +10,7 @@ import { removePhoto } from "../lib/profilePhoto";
 import { supabase } from "../lib/supabase";
 import AccountScreen from "./AccountScreen";
 import HomeScreen from "./HomeScreen";
+import NewScreen, { StartOption } from "./NewScreen";
 import ProfileScreen from "./ProfileScreen";
 import TabBar, { Tab } from "./TabBar";
 import { useStreak } from "./useStreak";
@@ -118,6 +119,13 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
       ]);
     });
 
+  // The 4-step SOAP writing screens come next; for now just say so.
+  const startDevotion = (_option: StartOption) =>
+    Alert.alert(
+      "Coming soon",
+      "The 4-step SOAP writing screens are the next thing to build.",
+    );
+
   const confirmDeleteGuestData = () =>
     Alert.alert(
       "Delete guest data?",
@@ -163,7 +171,13 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
           onAccount={() => setShowAccount(true)}
         />
       )}
-      {tab !== "home" && tab !== "me" && (
+      {tab === "new" && (
+        <NewScreen
+          onSelect={startDevotion}
+          draft={{ passage: "Philippians 4:6–7", step: 2 }} // placeholder
+        />
+      )}
+      {tab !== "home" && tab !== "me" && tab !== "new" && (
         <View style={s.placeholder}>
           <Text style={s.placeholderTitle}>{titles[tab]}</Text>
           <Text style={s.placeholderText}>Coming soon</Text>
