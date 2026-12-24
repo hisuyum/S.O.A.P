@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text } from "react-native";
 import AuthLayout, { Field, PrimaryButton } from "./AuthLayout";
 
 type Props = {
-  initialName?: string; // name saved from an earlier guest session
+  initialName?: string;
   onContinue: (name: string) => void;
   onBack: () => void;
 };
@@ -18,10 +18,12 @@ export default function GuestNameScreen({
 
   const submit = () => {
     const value = name.trim();
+
     if (!value) {
       setError("Please enter a name.");
       return;
     }
+
     onContinue(value);
   };
 
@@ -40,7 +42,6 @@ export default function GuestNameScreen({
         }}
         placeholder="Enter your name"
         autoCapitalize="words"
-        maxLength={30}
         returnKeyType="done"
         onSubmitEditing={submit}
         error={error}
@@ -62,7 +63,13 @@ export default function GuestNameScreen({
 }
 
 const s = StyleSheet.create({
-  note: { color: "#8E9099", fontSize: 11.5, marginTop: -6, marginBottom: 20 },
+  note: {
+    color: "#8E9099",
+    fontSize: 11.5,
+    marginTop: -6,
+    marginBottom: 20,
+  },
+
   back: {
     height: 46,
     borderRadius: 12,
@@ -72,5 +79,10 @@ const s = StyleSheet.create({
     justifyContent: "center",
     marginTop: 14,
   },
-  backText: { color: "#ECEDEF", fontSize: 14, fontWeight: "500" },
+
+  backText: {
+    color: "#ECEDEF",
+    fontSize: 14,
+    fontWeight: "500",
+  },
 });

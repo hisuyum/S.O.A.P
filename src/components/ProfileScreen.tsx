@@ -1,3 +1,4 @@
+
 import { Ionicons } from "@expo/vector-icons";
 import { ReactNode, useEffect, useState } from "react";
 import {
@@ -30,15 +31,19 @@ const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
 const THEMES = ["Dark", "Light", "System"] as const;
 type Theme = (typeof THEMES)[number];
 
-type Prefs = { daily: boolean; verse: boolean; prompts: boolean };
+type Prefs = {
+  daily: boolean;
+  verse: boolean;
+  prompts: boolean;
+};
 
 type Props = {
   name: string;
-  owner: string; // "guest" or the account id
+  owner: string;
   streak: number;
-  week: boolean[]; // Monday to Sunday: opened that day?
+  week: boolean[];
   streakLoaded: boolean;
-  googlePhoto?: string | null; // profile picture from Google sign-in
+  googlePhoto?: string | null;
   onExport?: () => void;
   onAccount?: () => void;
 };
@@ -64,8 +69,11 @@ function CheckRow({
       accessibilityState={{ checked }}
     >
       <Text style={s.rowText}>{label}</Text>
+
       <View style={[s.box, checked && s.boxChecked]}>
-        {checked && <Ionicons name="checkmark" size={16} color={c.onGold} />}
+        {checked && (
+          <Ionicons name="checkmark" size={16} color={c.onGold} />
+        )}
       </View>
     </Pressable>
   );
@@ -85,9 +93,14 @@ function NavRow({
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? "button" : undefined}
-      style={({ pressed }) => [s.card, s.navRow, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [
+        s.card,
+        s.navRow,
+        pressed && { opacity: 0.7 },
+      ]}
     >
       <Text style={s.rowText}>{label}</Text>
+
       {value ? (
         <Text style={s.value}>{value}</Text>
       ) : (
@@ -109,13 +122,16 @@ export default function ProfileScreen({
 }: Props) {
   const insets = useSafeAreaInsets();
 
-  // Photo priority: the one the user chose > Google picture > initial letter.
+  // Profile photo
   const [custom, setCustom] = useState<string | null>(null);
   const [broken, setBroken] = useState(false);
+
   useEffect(() => {
     getPhoto(owner).then(setCustom);
   }, [owner]);
+
   const photo = custom ?? googlePhoto ?? null;
+
   useEffect(() => setBroken(false), [photo]);
 
   const choose = async () => {
@@ -129,14 +145,17 @@ export default function ProfileScreen({
       );
     }
   };
+
   const remove = async () => {
     await removePhoto(owner);
     setCustom(null);
   };
+
   const editPhoto = () => {
     const buttons: AlertButton[] = [
       { text: "Choose a photo", onPress: choose },
     ];
+
     if (custom) {
       buttons.push({
         text: "Remove my photo",
@@ -144,7 +163,9 @@ export default function ProfileScreen({
         onPress: remove,
       });
     }
+
     buttons.push({ text: "Cancel", style: "cancel" });
+
     Alert.alert(
       "Profile photo",
       googlePhoto && !custom
@@ -153,12 +174,16 @@ export default function ProfileScreen({
       buttons,
     );
   };
+
+  // Appearance and preferences
   const [theme, setTheme] = useState<Theme>("Dark");
+
   const [prefs, setPrefs] = useState<Prefs>({
     daily: true,
     verse: true,
     prompts: true,
   });
+
   const toggle = (key: keyof Prefs) =>
     setPrefs((p) => ({ ...p, [key]: !p[key] }));
 
@@ -171,6 +196,7 @@ export default function ProfileScreen({
         ]}
         showsVerticalScrollIndicator={false}
       >
+        {/* PROFILE HEADER */}
         <View style={s.header}>
           <Pressable
             onPress={editPhoto}
@@ -191,12 +217,15 @@ export default function ProfileScreen({
                 </Text>
               )}
             </View>
+
             <View style={s.badge}>
               <Ionicons name="camera" size={12} color={c.onGold} />
             </View>
           </Pressable>
-          <View>
+
+          <View style={s.profileInfo}>
             <Text style={s.name}>{name}</Text>
+
             {streakLoaded && (
               <Text style={s.streak}>
                 Streak · {streak} {streak === 1 ? "day" : "days"}
@@ -205,11 +234,14 @@ export default function ProfileScreen({
           </View>
         </View>
 
+        {/* THIS WEEK */}
         <Card>
           <Text style={s.label}>THIS WEEK</Text>
+
           <View style={s.week}>
             {DAYS.map((day, i) => {
               const active = week[i];
+
               return (
                 <View key={i} style={[s.day, active && s.dayActive]}>
                   <Text style={[s.dayText, active && { color: c.gold }]}>
@@ -221,11 +253,14 @@ export default function ProfileScreen({
           </View>
         </Card>
 
+        {/* APPEARANCE */}
         <Card>
           <Text style={s.label}>APPEARANCE</Text>
+
           <View style={s.themes}>
             {THEMES.map((option) => {
               const selected = option === theme;
+
               return (
                 <Pressable
                   key={option}
@@ -234,7 +269,12 @@ export default function ProfileScreen({
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                 >
-                  <Text style={[s.pillText, selected && { color: c.gold }]}>
+                  <Text
+                    style={[
+                      s.pillText,
+                      selected && { color: c.gold },
+                    ]}
+                  >
                     {option}
                   </Text>
                 </Pressable>
@@ -243,17 +283,20 @@ export default function ProfileScreen({
           </View>
         </Card>
 
+        {/* NOTIFICATIONS AND PREFERENCES */}
         <Card>
           <CheckRow
             label="Daily SOAP reminder · 6:30 AM"
             checked={prefs.daily}
             onPress={() => toggle("daily")}
           />
+
           <CheckRow
             label="Verse of the day · 6:00 AM"
             checked={prefs.verse}
             onPress={() => toggle("verse")}
           />
+
           <CheckRow
             label="Show guiding prompts"
             checked={prefs.prompts}
@@ -261,24 +304,48 @@ export default function ProfileScreen({
           />
         </Card>
 
+        {/* SETTINGS */}
         <NavRow label="Bible translation" value="NIV" />
-        <NavRow label="Export my journal" onPress={onExport ?? (() => {})} />
-        <NavRow label="Account and backup" onPress={onAccount ?? (() => {})} />
+
+        <NavRow
+          label="Export my journal"
+          onPress={onExport ?? (() => {})}
+        />
+
+        <NavRow
+          label="Account and backup"
+          onPress={onAccount ?? (() => {})}
+        />
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: c.bg },
-  content: { padding: 20, gap: 15 },
+  screen: {
+    flex: 1,
+    backgroundColor: c.bg,
+  },
+
+  content: {
+    padding: 20,
+    gap: 15,
+  },
+
+  // PROFILE HEADER
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: 16,
     marginBottom: 4,
   },
-  avatarWrap: { width: 64, height: 64 },
+
+  avatarWrap: {
+    width: 64,
+    height: 64,
+    flexShrink: 0,
+  },
+
   avatar: {
     width: 64,
     height: 64,
@@ -290,8 +357,18 @@ const s = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
   },
-  avatarImg: { width: "100%", height: "100%" },
-  initial: { color: c.gold, fontSize: 26, fontWeight: "700" },
+
+  avatarImg: {
+    width: "100%",
+    height: "100%",
+  },
+
+  initial: {
+    color: c.gold,
+    fontSize: 26,
+    fontWeight: "700",
+  },
+
   badge: {
     position: "absolute",
     right: -2,
@@ -305,8 +382,27 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  name: { color: c.text, fontSize: 22, fontWeight: "700" },
-  streak: { color: c.muted, fontSize: 12.5, marginTop: 4 },
+
+  // NAME WRAPPING
+  profileInfo: {
+    flex: 1,
+    minWidth: 0,
+  },
+
+  name: {
+    color: c.text,
+    fontSize: 22,
+    fontWeight: "700",
+    flexShrink: 1,
+  },
+
+  streak: {
+    color: c.muted,
+    fontSize: 12.5,
+    marginTop: 4,
+  },
+
+  // CARDS
   card: {
     backgroundColor: c.card,
     borderWidth: 1,
@@ -314,12 +410,19 @@ const s = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
   },
-  label: { color: c.muted, fontSize: 11.5 },
+
+  label: {
+    color: c.muted,
+    fontSize: 11.5,
+  },
+
+  // WEEKLY ACTIVITY
   week: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginTop: 14,
   },
+
   day: {
     width: 34,
     height: 34,
@@ -329,9 +432,23 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  dayActive: { borderColor: c.gold },
-  dayText: { color: c.muted, fontSize: 12.5 },
-  themes: { flexDirection: "row", gap: 11, marginTop: 14 },
+
+  dayActive: {
+    borderColor: c.gold,
+  },
+
+  dayText: {
+    color: c.muted,
+    fontSize: 12.5,
+  },
+
+  // THEMES
+  themes: {
+    flexDirection: "row",
+    gap: 11,
+    marginTop: 14,
+  },
+
   pill: {
     flex: 1,
     height: 34,
@@ -341,15 +458,29 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  pillSelected: { borderColor: c.gold },
-  pillText: { color: c.text, fontSize: 13 },
+
+  pillSelected: {
+    borderColor: c.gold,
+  },
+
+  pillText: {
+    color: c.text,
+    fontSize: 13,
+  },
+
+  // CHECKBOXES
   checkRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 10,
   },
-  rowText: { color: c.text, fontSize: 14 },
+
+  rowText: {
+    color: c.text,
+    fontSize: 14,
+  },
+
   box: {
     width: 22,
     height: 22,
@@ -359,7 +490,13 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  boxChecked: { backgroundColor: c.gold, borderColor: c.gold },
+
+  boxChecked: {
+    backgroundColor: c.gold,
+    borderColor: c.gold,
+  },
+
+  // NAVIGATION ROWS
   navRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -367,5 +504,9 @@ const s = StyleSheet.create({
     height: 54,
     paddingVertical: 0,
   },
-  value: { color: c.muted, fontSize: 13 },
+
+  value: {
+    color: c.muted,
+    fontSize: 13,
+  },
 });
