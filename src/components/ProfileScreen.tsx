@@ -1,4 +1,3 @@
-
 import { Ionicons } from "@expo/vector-icons";
 import { ReactNode, useEffect, useState } from "react";
 import {
@@ -71,9 +70,7 @@ function CheckRow({
       <Text style={s.rowText}>{label}</Text>
 
       <View style={[s.box, checked && s.boxChecked]}>
-        {checked && (
-          <Ionicons name="checkmark" size={16} color={c.onGold} />
-        )}
+        {checked && <Ionicons name="checkmark" size={16} color={c.onGold} />}
       </View>
     </Pressable>
   );
@@ -93,11 +90,7 @@ function NavRow({
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? "button" : undefined}
-      style={({ pressed }) => [
-        s.card,
-        s.navRow,
-        pressed && { opacity: 0.7 },
-      ]}
+      style={({ pressed }) => [s.card, s.navRow, pressed && { opacity: 0.7 }]}
     >
       <Text style={s.rowText}>{label}</Text>
 
@@ -269,12 +262,7 @@ export default function ProfileScreen({
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                 >
-                  <Text
-                    style={[
-                      s.pillText,
-                      selected && { color: c.gold },
-                    ]}
-                  >
+                  <Text style={[s.pillText, selected && { color: c.gold }]}>
                     {option}
                   </Text>
                 </Pressable>
@@ -307,15 +295,9 @@ export default function ProfileScreen({
         {/* SETTINGS */}
         <NavRow label="Bible translation" value="NIV" />
 
-        <NavRow
-          label="Export my journal"
-          onPress={onExport ?? (() => {})}
-        />
+        <NavRow label="Export my journal" onPress={onExport ?? (() => {})} />
 
-        <NavRow
-          label="Account and backup"
-          onPress={onAccount ?? (() => {})}
-        />
+        <NavRow label="Account and backup" onPress={onAccount ?? (() => {})} />
       </ScrollView>
     </SafeAreaView>
   );
