@@ -14,7 +14,7 @@ import { supabase } from "../lib/supabase";
 type Step = "loading" | "welcome" | "guestName" | "onboarding" | "home";
 
 // Set to true while testing to see the intro every time you open the app.
-const FORCE_ONBOARDING = false;
+const FORCE_ONBOARDING = true;
 
 async function hasSeenOnboarding() {
   if (FORCE_ONBOARDING) return false;

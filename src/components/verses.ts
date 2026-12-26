@@ -79,7 +79,7 @@ export const verses = [
   },
   {
     ref: "Psalm 23:1-3",
-    text: "The LORD is my shepherd; I shall not want. He maketh me to lie down in green pastures: he leadeth me beside the still waters. He restoreth my soul: he leadeth me in the paths of righteousness for his name's sake.",
+    text: "The LORD is my shepherd; I shall not want. {2}He maketh me to lie down in green pastures: he leadeth me beside the still waters. {3}He restoreth my soul: he leadeth me in the paths of righteousness for his name's sake.",
   },
   {
     ref: "Psalm 27:1",
@@ -95,7 +95,7 @@ export const verses = [
   },
   {
     ref: "Psalm 121:1-2",
-    text: "I will lift up mine eyes unto the hills, from whence cometh my help. My help cometh from the LORD, which made heaven and earth.",
+    text: "I will lift up mine eyes unto the hills, from whence cometh my help. {2}My help cometh from the LORD, which made heaven and earth.",
   },
   {
     ref: "Proverbs 16:3",
@@ -107,7 +107,7 @@ export const verses = [
   },
   {
     ref: "Lamentations 3:22-23",
-    text: "It is of the LORD'S mercies that we are not consumed, because his compassions fail not. They are new every morning: great is thy faithfulness.",
+    text: "It is of the LORD'S mercies that we are not consumed, because his compassions fail not. {23}They are new every morning: great is thy faithfulness.",
   },
   {
     ref: "Micah 6:8",
@@ -141,12 +141,5 @@ export const verses = [
     ref: "James 1:5",
     text: "If any of you lack wisdom, let him ask of God, that giveth to all men liberally, and upbraideth not; and it shall be given him.",
   },
-  {
-    ref: "1 John 4:19",
-    text: "We love him, because he first loved us.",
-  },
-  {
-    ref: "Deuteronomy 31:8",
-    text: "And the LORD, he it is that doth go before thee; he will be with thee, he will not fail thee, neither forsake thee: fear not, neither be dismayed.",
-  },
+  { ref: "1 John 4:19", text: "We love him, because he first loved us." },
 ];

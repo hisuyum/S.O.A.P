@@ -4,7 +4,9 @@ import { Alert, BackHandler, StyleSheet, Text, View } from "react-native";
 import {
   countGuestEntries,
   deleteGuestData,
+  Entry,
   getDraft,
+  listEntries,
   moveGuestEntriesTo,
 } from "../lib/localStore";
 import { removePhoto } from "../lib/profilePhoto";
@@ -80,13 +82,18 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
   }, []);
 
   const [flow, setFlow] = useState<StartOption | null>(null);
+  const [recent, setRecent] = useState<Entry | null>(null);
   const [draft, setDraft] = useState<{ passage: string; step: number } | null>(
     null,
   );
 
   // Unfinished devotion for "Continue draft" (step shown is 1-based).
   const refreshDraft = async () => {
-    const saved = await getDraft(owner);
+    const [saved, list] = await Promise.all([
+      getDraft(owner),
+      listEntries(owner),
+    ]);
+    setRecent(list[0] ?? null);
     setDraft(
       saved
         ? { passage: saved.passage || "Untitled passage", step: saved.step + 1 }
@@ -95,7 +102,7 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
   };
   useEffect(() => {
     if (checked) refreshDraft();
-  }, [checked, owner]);
+  }, [checked, owner, tab]);
 
   // Wait until we know who is using the app before counting the day.
   const { streak, week, loaded } = useStreak(checked ? owner : null);
@@ -204,6 +211,10 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
           streakLoaded={loaded}
           onWriteSoap={() => startDevotion("verse")}
           onStartNew={() => setTab("new")}
+          draft={draft}
+          onContinueDraft={() => startDevotion("draft")}
+          recent={recent}
+          onOpenRecent={() => setTab("journal")}
         />
       )}
       {tab === "me" && (

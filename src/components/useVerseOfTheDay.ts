@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
+import { stripMarkers } from "./VerseText";
 import { verses } from "./verses";
 
 const MONTHS = [
@@ -51,9 +52,10 @@ export function useVerseOfTheDay() {
   }, []);
 
   const [year, month, day] = key.split("-").map(Number);
+  const raw = pickVerse(year, month, day);
   return {
     dateLabel: `${MONTHS[month]} ${day}`,
-    verse: pickVerse(year, month, day),
+    verse: { ref: raw.ref, text: stripMarkers(raw.text), marked: raw.text },
     version: "KJV",
   };
 }

@@ -1,3 +1,4 @@
+import { stripMarkers } from "../components/VerseText";
 import { verses } from "../components/verses";
 
 // Free, public-domain translations only. The NIV needs a license.
@@ -31,7 +32,11 @@ export async function loadPassage(
 
   if (translation === "kjv") {
     const local = verses.find((v) => clean(v.ref) === wanted);
-    if (local) return { reference: prettyRef(local.ref), text: local.text };
+    if (local)
+      return {
+        reference: prettyRef(local.ref),
+        text: stripMarkers(local.text),
+      };
   }
 
   let res: Response;
