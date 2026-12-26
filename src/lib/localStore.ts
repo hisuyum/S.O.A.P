@@ -23,6 +23,7 @@ export type Entry = {
   tags?: string[];
   translation?: string;
   remindEvening?: boolean;
+  favorite?: boolean;
 };
 
 // An unfinished devotion. step is 0 to 3 (Scripture to Prayer).
@@ -139,4 +140,16 @@ export async function saveDraft(owner: string, draft: Draft) {
 
 export async function clearDraft(owner: string) {
   await AsyncStorage.removeItem(draftKey(owner));
+}
+
+// ---- Changing saved entries ----
+
+export async function updateEntry(id: string, patch: Partial<Entry>) {
+  const all = await readEntries();
+  await writeEntries(all.map((e) => (e.id === id ? { ...e, ...patch } : e)));
+}
+
+export async function deleteEntry(id: string) {
+  const all = await readEntries();
+  await writeEntries(all.filter((e) => e.id !== id));
 }

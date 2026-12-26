@@ -12,6 +12,7 @@ import { supabase } from "../lib/supabase";
 import AccountScreen from "./AccountScreen";
 import DevotionFlow from "./DevotionFlow";
 import HomeScreen from "./HomeScreen";
+import JournalScreen from "./JournalScreen";
 import NewScreen, { StartOption } from "./NewScreen";
 import ProfileScreen from "./ProfileScreen";
 import TabBar, { Tab } from "./TabBar";
@@ -217,7 +218,13 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
         />
       )}
       {tab === "new" && <NewScreen onSelect={startDevotion} draft={draft} />}
-      {tab !== "home" && tab !== "me" && tab !== "new" && (
+      {tab === "journal" && (
+        <JournalScreen
+          owner={owner}
+          onOpenDraft={() => startDevotion("draft")}
+        />
+      )}
+      {tab !== "home" && tab !== "me" && tab !== "new" && tab !== "journal" && (
         <View style={s.placeholder}>
           <Text style={s.placeholderTitle}>{titles[tab]}</Text>
           <Text style={s.placeholderText}>Coming soon</Text>

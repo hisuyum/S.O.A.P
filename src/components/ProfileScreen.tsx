@@ -293,7 +293,7 @@ export default function ProfileScreen({
         </Card>
 
         {/* SETTINGS */}
-        <NavRow label="Bible translation" value="NIV" />
+        <NavRow label="Bible translation" value="KJV" />
 
         <NavRow label="Export my journal" onPress={onExport ?? (() => {})} />
 
