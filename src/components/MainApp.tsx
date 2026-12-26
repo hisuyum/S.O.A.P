@@ -4,11 +4,13 @@ import { Alert, BackHandler, StyleSheet, Text, View } from "react-native";
 import {
   countGuestEntries,
   deleteGuestData,
+  getDraft,
   moveGuestEntriesTo,
 } from "../lib/localStore";
 import { removePhoto } from "../lib/profilePhoto";
 import { supabase } from "../lib/supabase";
 import AccountScreen from "./AccountScreen";
+import DevotionFlow from "./DevotionFlow";
 import HomeScreen from "./HomeScreen";
 import NewScreen, { StartOption } from "./NewScreen";
 import ProfileScreen from "./ProfileScreen";
@@ -76,6 +78,24 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
     });
   }, []);
 
+  const [flow, setFlow] = useState<StartOption | null>(null);
+  const [draft, setDraft] = useState<{ passage: string; step: number } | null>(
+    null,
+  );
+
+  // Unfinished devotion for "Continue draft" (step shown is 1-based).
+  const refreshDraft = async () => {
+    const saved = await getDraft(owner);
+    setDraft(
+      saved
+        ? { passage: saved.passage || "Untitled passage", step: saved.step + 1 }
+        : null,
+    );
+  };
+  useEffect(() => {
+    if (checked) refreshDraft();
+  }, [checked, owner]);
+
   // Wait until we know who is using the app before counting the day.
   const { streak, week, loaded } = useStreak(checked ? owner : null);
 
@@ -119,12 +139,13 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
       ]);
     });
 
-  // The 4-step SOAP writing screens come next; for now just say so.
-  const startDevotion = (_option: StartOption) =>
-    Alert.alert(
-      "Coming soon",
-      "The 4-step SOAP writing screens are the next thing to build.",
-    );
+  const startDevotion = (option: StartOption) => {
+    if (option === "plan") {
+      Alert.alert("Coming soon", "Reading plans are not ready yet.");
+      return;
+    }
+    setFlow(option);
+  };
 
   const confirmDeleteGuestData = () =>
     Alert.alert(
@@ -144,6 +165,24 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
       ],
     );
 
+  if (flow) {
+    return (
+      <DevotionFlow
+        owner={owner}
+        start={flow}
+        onClose={() => {
+          setFlow(null);
+          refreshDraft();
+        }}
+        onSaved={() => {
+          setFlow(null);
+          setTab("home");
+          refreshDraft();
+        }}
+      />
+    );
+  }
+
   if (showAccount) {
     return (
       <AccountScreen
@@ -158,7 +197,13 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
   return (
     <View style={s.root}>
       {tab === "home" && (
-        <HomeScreen name={name} streak={streak} streakLoaded={loaded} />
+        <HomeScreen
+          name={name}
+          streak={streak}
+          streakLoaded={loaded}
+          onWriteSoap={() => startDevotion("verse")}
+          onStartNew={() => setTab("new")}
+        />
       )}
       {tab === "me" && (
         <ProfileScreen
@@ -171,12 +216,7 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
           onAccount={() => setShowAccount(true)}
         />
       )}
-      {tab === "new" && (
-        <NewScreen
-          onSelect={startDevotion}
-          draft={{ passage: "Philippians 4:6–7", step: 2 }} // placeholder
-        />
-      )}
+      {tab === "new" && <NewScreen onSelect={startDevotion} draft={draft} />}
       {tab !== "home" && tab !== "me" && tab !== "new" && (
         <View style={s.placeholder}>
           <Text style={s.placeholderTitle}>{titles[tab]}</Text>

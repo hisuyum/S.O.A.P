@@ -1,9 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useState } from "react";
+import { ComponentRef, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   BackHandler,
+  Keyboard,
+  LayoutChangeEvent,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -128,6 +130,70 @@ export default function DevotionFlow({
   const [prayer, setPrayer] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
+
+  // Keyboard handling: keep the field you are typing in, and the Back and Next
+  // buttons, above the keyboard. Some phones shrink the screen for the keyboard
+  // on their own and some don't, so we measure and add space only when needed.
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const fieldY = useRef<Record<string, number>>({});
+  const focusedRef = useRef("");
+  const rootH = useRef(0);
+  const baseH = useRef(0);
+  const kbShown = useRef(false);
+  const [kbOpen, setKbOpen] = useState(false);
+  const [kbPad, setKbPad] = useState(0);
+
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", (e) => {
+      kbShown.current = true;
+      setKbOpen(true);
+      const height = e.endCoordinates.height;
+      setTimeout(() => {
+        const shrunk = baseH.current ? baseH.current - rootH.current : 0;
+        const extra = height - shrunk;
+        setKbPad(extra > 24 ? extra : 0);
+      }, 120);
+    });
+    const hide = Keyboard.addListener("keyboardDidHide", () => {
+      kbShown.current = false;
+      setKbOpen(false);
+      setKbPad(0);
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  const track = (key: string) => (e: LayoutChangeEvent) => {
+    fieldY.current[key] = e.nativeEvent.layout.y;
+  };
+  const reveal = (key: string) =>
+    setTimeout(
+      () =>
+        scrollRef.current?.scrollTo({
+          y: Math.max((fieldY.current[key] ?? 0) - 16, 0),
+          animated: true,
+        }),
+      250,
+    );
+  // Single-line inputs scroll into view; text areas also follow the text as
+  // it grows, so the line you are writing stays visible.
+  const field = (key: string) => ({ onFocus: () => reveal(key) });
+  const area = (key: string) => ({
+    onFocus: () => {
+      focusedRef.current = key;
+      reveal(key);
+    },
+    onBlur: () => {
+      if (focusedRef.current === key) focusedRef.current = "";
+    },
+    onContentSizeChange: () => {
+      if (focusedRef.current === key)
+        scrollRef.current?.scrollToEnd({ animated: true });
+    },
+    scrollEnabled: false,
+  });
 
   // "Continue draft": restore what was saved.
   useEffect(() => {
@@ -319,7 +385,15 @@ export default function DevotionFlow({
   );
 
   return (
-    <SafeAreaView style={s.screen} edges={["top", "left", "right"]}>
+    <SafeAreaView
+      style={[s.screen, { paddingBottom: kbPad }]}
+      edges={["top", "left", "right"]}
+      onLayout={(e) => {
+        const h = e.nativeEvent.layout.height;
+        rootH.current = h;
+        if (!kbShown.current) baseH.current = h;
+      }}
+    >
       <View style={s.header}>
         <Pressable
           onPress={requestClose}
@@ -349,6 +423,7 @@ export default function DevotionFlow({
       </View>
 
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={s.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -366,7 +441,9 @@ export default function DevotionFlow({
 
         {step === 0 && (
           <>
-            <Text style={s.label}>Passage</Text>
+            <Text style={s.label} onLayout={track("passage")}>
+              Passage
+            </Text>
             <TextInput
               style={s.input}
               value={passage}
@@ -378,6 +455,7 @@ export default function DevotionFlow({
               placeholderTextColor={c.muted}
               autoCapitalize="words"
               autoFocus={start === "passage"}
+              {...field("passage")}
               returnKeyType="search"
               onSubmitEditing={() => load()}
             />
@@ -479,11 +557,14 @@ export default function DevotionFlow({
                 />
               ))}
             </View>
-            <Text style={[s.label, { marginTop: 18 }]}>My observations</Text>
+            <Text style={[s.label, { marginTop: 18 }]} onLayout={track("obs")}>
+              My observations
+            </Text>
             <TextInput
               style={[s.input, s.area, { minHeight: 180 }]}
               value={observation}
               onChangeText={setObservation}
+              {...area("obs")}
               placeholder="Write what you notice in the passage"
               placeholderTextColor={c.muted}
               multiline
@@ -495,25 +576,27 @@ export default function DevotionFlow({
         {step === 2 && (
           <>
             {verseCard}
-            <Text style={[s.label, { marginTop: 18 }]}>
+            <Text style={[s.label, { marginTop: 18 }]} onLayout={track("app")}>
               What is God saying to me?
             </Text>
             <TextInput
               style={[s.input, s.area, { minHeight: 150 }]}
               value={application}
               onChangeText={setApplication}
+              {...area("app")}
               placeholder="Write how this applies to you"
               placeholderTextColor={c.muted}
               multiline
               textAlignVertical="top"
             />
-            <Text style={[s.label, { marginTop: 18 }]}>
+            <Text style={[s.label, { marginTop: 18 }]} onLayout={track("one")}>
               One thing I will do
             </Text>
             <TextInput
               style={s.input}
               value={oneThing}
               onChangeText={setOneThing}
+              {...field("one")}
               placeholder="A small step for today"
               placeholderTextColor={c.muted}
             />
@@ -544,11 +627,17 @@ export default function DevotionFlow({
                 />
               ))}
             </View>
-            <Text style={[s.label, { marginTop: 18 }]}>My prayer</Text>
+            <Text
+              style={[s.label, { marginTop: 18 }]}
+              onLayout={track("prayer")}
+            >
+              My prayer
+            </Text>
             <TextInput
               style={[s.input, s.area, { minHeight: 130 }]}
               value={prayer}
               onChangeText={setPrayer}
+              {...area("prayer")}
               placeholder="Write your prayer"
               placeholderTextColor={c.muted}
               multiline
@@ -578,11 +667,14 @@ export default function DevotionFlow({
               ))}
             </View>
 
-            <Text style={[s.label, { marginTop: 18 }]}>Tags</Text>
+            <Text style={[s.label, { marginTop: 18 }]} onLayout={track("tags")}>
+              Tags
+            </Text>
             <TextInput
               style={s.input}
               value={tagInput}
               onChangeText={setTagInput}
+              {...field("tags")}
               onSubmitEditing={addTag}
               placeholder="Add a tag, like peace or family"
               placeholderTextColor={c.muted}
@@ -607,7 +699,9 @@ export default function DevotionFlow({
         )}
       </ScrollView>
 
-      <View style={[s.footer, { paddingBottom: insets.bottom + 12 }]}>
+      <View
+        style={[s.footer, { paddingBottom: kbOpen ? 12 : insets.bottom + 12 }]}
+      >
         {step > 0 && (
           <Pressable
             onPress={() => setStep((n) => n - 1)}
@@ -670,7 +764,7 @@ const s = StyleSheet.create({
     marginTop: 14,
   },
   segment: { flex: 1, height: 3, borderRadius: 2, backgroundColor: c.border },
-  content: { padding: 20, paddingBottom: 30 },
+  content: { padding: 20, paddingBottom: 60 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 14 },
   badge: {
     width: 40,
