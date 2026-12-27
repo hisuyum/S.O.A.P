@@ -83,6 +83,8 @@ const PRAYER_STARTERS: [string, string][] = [
 type Props = {
   owner: string; // "guest" or the account id
   start: StartOption;
+  // Opens the flow on this verse (used by the Verses tab).
+  prefill?: { passage: string; text: string; translation: TranslationId };
   onClose: () => void; // left the flow (draft saved or discarded)
   onSaved: () => void; // devotion saved
 };
@@ -102,6 +104,7 @@ function Chip({ label, onPress }: { label: string; onPress: () => void }) {
 export default function DevotionFlow({
   owner,
   start,
+  prefill,
   onClose,
   onSaved,
 }: Props) {
@@ -112,11 +115,13 @@ export default function DevotionFlow({
   const [step, setStep] = useState(0);
 
   const [passage, setPassage] = useState(
-    start === "verse" ? prettyRef(votd.verse.ref) : "",
+    start === "verse" ? (prefill?.passage ?? prettyRef(votd.verse.ref)) : "",
   );
-  const [translation, setTranslation] = useState<TranslationId>("kjv");
+  const [translation, setTranslation] = useState<TranslationId>(
+    prefill?.translation ?? "kjv",
+  );
   const [verseText, setVerseText] = useState(
-    start === "verse" ? votd.verse.text : "",
+    start === "verse" ? (prefill?.text ?? votd.verse.text) : "",
   );
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string>();

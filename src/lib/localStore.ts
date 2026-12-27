@@ -42,6 +42,7 @@ export type Draft = {
 };
 
 const draftKey = (owner: string) => `draft:${owner}`;
+const savedKey = (owner: string) => `savedVerses:${owner}`;
 
 async function readEntries(): Promise<Entry[]> {
   try {
@@ -120,6 +121,7 @@ export async function deleteGuestData() {
     KEYS.guestName,
     KEYS.guestActive,
     draftKey(GUEST_OWNER),
+    savedKey(GUEST_OWNER),
   ]);
 }
 
@@ -152,4 +154,46 @@ export async function updateEntry(id: string, patch: Partial<Entry>) {
 export async function deleteEntry(id: string) {
   const all = await readEntries();
   await writeEntries(all.filter((e) => e.id !== id));
+}
+
+// ---- Saved verses (the Save button on the verse of the day) ----
+
+export type SavedVerse = {
+  id: string; // translation + reference, so the same verse is saved once
+  ref: string;
+  text: string;
+  translation: string;
+  savedAt: string;
+};
+
+export const verseId = (ref: string, translation: string) =>
+  `${translation}:${ref.replace(/[–—]/g, "-").toLowerCase()}`;
+
+export async function listSavedVerses(owner: string): Promise<SavedVerse[]> {
+  try {
+    const raw = await AsyncStorage.getItem(savedKey(owner));
+    const list = raw ? (JSON.parse(raw) as SavedVerse[]) : [];
+    return list.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  } catch {
+    return [];
+  }
+}
+
+export async function saveVerse(
+  owner: string,
+  verse: { ref: string; text: string; translation: string },
+) {
+  const list = await listSavedVerses(owner);
+  const id = verseId(verse.ref, verse.translation);
+  if (list.some((v) => v.id === id)) return;
+  const next: SavedVerse = { ...verse, id, savedAt: new Date().toISOString() };
+  await AsyncStorage.setItem(savedKey(owner), JSON.stringify([next, ...list]));
+}
+
+export async function removeSavedVerse(owner: string, id: string) {
+  const list = await listSavedVerses(owner);
+  await AsyncStorage.setItem(
+    savedKey(owner),
+    JSON.stringify(list.filter((v) => v.id !== id)),
+  );
 }

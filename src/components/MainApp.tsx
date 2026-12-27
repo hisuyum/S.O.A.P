@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
-import { Alert, BackHandler, StyleSheet, Text, View } from "react-native";
+import { Alert, BackHandler, StyleSheet, View } from "react-native";
+import type { TranslationId } from "../lib/bible";
 import {
   countGuestEntries,
   deleteGuestData,
@@ -19,6 +20,7 @@ import NewScreen, { StartOption } from "./NewScreen";
 import ProfileScreen from "./ProfileScreen";
 import TabBar, { Tab } from "./TabBar";
 import { useStreak } from "./useStreak";
+import VersesScreen from "./VersesScreen";
 
 const titles: Record<Tab, string> = {
   home: "Home",
@@ -83,6 +85,11 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
 
   const [flow, setFlow] = useState<StartOption | null>(null);
   const [recent, setRecent] = useState<Entry | null>(null);
+  const [prefill, setPrefill] = useState<{
+    passage: string;
+    text: string;
+    translation: TranslationId;
+  } | null>(null);
   const [draft, setDraft] = useState<{ passage: string; step: number } | null>(
     null,
   );
@@ -152,7 +159,22 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
       Alert.alert("Coming soon", "Reading plans are not ready yet.");
       return;
     }
+    setPrefill(null);
     setFlow(option);
+  };
+
+  // "Write SOAP" on a saved verse: open the flow already on that verse.
+  const startFromVerse = (v: {
+    ref: string;
+    text: string;
+    translation: string;
+  }) => {
+    setPrefill({
+      passage: v.ref,
+      text: v.text,
+      translation: v.translation as TranslationId,
+    });
+    setFlow("verse");
   };
 
   const confirmDeleteGuestData = () =>
@@ -178,6 +200,7 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
       <DevotionFlow
         owner={owner}
         start={flow}
+        prefill={prefill ?? undefined}
         onClose={() => {
           setFlow(null);
           refreshDraft();
@@ -207,6 +230,7 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
       {tab === "home" && (
         <HomeScreen
           name={name}
+          owner={owner}
           streak={streak}
           streakLoaded={loaded}
           onWriteSoap={() => startDevotion("verse")}
@@ -235,11 +259,8 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
           onOpenDraft={() => startDevotion("draft")}
         />
       )}
-      {tab !== "home" && tab !== "me" && tab !== "new" && tab !== "journal" && (
-        <View style={s.placeholder}>
-          <Text style={s.placeholderTitle}>{titles[tab]}</Text>
-          <Text style={s.placeholderText}>Coming soon</Text>
-        </View>
+      {tab === "verses" && (
+        <VersesScreen owner={owner} onWriteSoap={startFromVerse} />
       )}
       <TabBar active={tab} onChange={setTab} />
     </View>

@@ -142,4 +142,20 @@ export const verses = [
     text: "If any of you lack wisdom, let him ask of God, that giveth to all men liberally, and upbraideth not; and it shall be given him.",
   },
   { ref: "1 John 4:19", text: "We love him, because he first loved us." },
+  {
+    ref: "John 14:27",
+    text: "Peace I leave with you, my peace I give unto you: not as the world giveth, give I unto you. Let not your heart be troubled, neither let it be afraid.",
+  },
+  {
+    ref: "Romans 15:13",
+    text: "Now the God of hope fill you with all joy and peace in believing, that ye may abound in hope, through the power of the Holy Ghost.",
+  },
+  {
+    ref: "Psalm 42:11",
+    text: "Why art thou cast down, O my soul? and why art thou disquieted within me? hope thou in God: for I shall yet praise him, who is the health of my countenance, and my God.",
+  },
+  {
+    ref: "Proverbs 27:17",
+    text: "Iron sharpeneth iron; So a man sharpeneth the countenance of his friend.",
+  },
 ];
