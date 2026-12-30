@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import { Alert, BackHandler, StyleSheet, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import type { TranslationId } from "../lib/bible";
 import {
   countGuestEntries,
@@ -227,47 +228,50 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
 
   return (
     <View style={s.root}>
-      {tab === "home" && (
-        <HomeScreen
-          name={name}
-          owner={owner}
-          streak={streak}
-          streakLoaded={loaded}
-          onWriteSoap={() => startDevotion("verse")}
-          onStartNew={() => setTab("new")}
-          draft={draft}
-          onContinueDraft={() => startDevotion("draft")}
-          recent={recent}
-          onOpenRecent={() => setTab("journal")}
-        />
-      )}
-      {tab === "me" && (
-        <ProfileScreen
-          name={name}
-          owner={owner}
-          googlePhoto={googlePhoto}
-          streak={streak}
-          week={week}
-          streakLoaded={loaded}
-          onAccount={() => setShowAccount(true)}
-        />
-      )}
-      {tab === "new" && <NewScreen onSelect={startDevotion} draft={draft} />}
-      {tab === "journal" && (
-        <JournalScreen
-          owner={owner}
-          onOpenDraft={() => startDevotion("draft")}
-        />
-      )}
-      {tab === "verses" && (
-        <VersesScreen owner={owner} onWriteSoap={startFromVerse} />
-      )}
+      <Animated.View key={tab} entering={FadeIn.duration(180)} style={s.fill}>
+        {tab === "home" && (
+          <HomeScreen
+            name={name}
+            owner={owner}
+            streak={streak}
+            streakLoaded={loaded}
+            onWriteSoap={() => startDevotion("verse")}
+            onStartNew={() => setTab("new")}
+            draft={draft}
+            onContinueDraft={() => startDevotion("draft")}
+            recent={recent}
+            onOpenRecent={() => setTab("journal")}
+          />
+        )}
+        {tab === "me" && (
+          <ProfileScreen
+            name={name}
+            owner={owner}
+            googlePhoto={googlePhoto}
+            streak={streak}
+            week={week}
+            streakLoaded={loaded}
+            onAccount={() => setShowAccount(true)}
+          />
+        )}
+        {tab === "new" && <NewScreen onSelect={startDevotion} draft={draft} />}
+        {tab === "journal" && (
+          <JournalScreen
+            owner={owner}
+            onOpenDraft={() => startDevotion("draft")}
+          />
+        )}
+        {tab === "verses" && (
+          <VersesScreen owner={owner} onWriteSoap={startFromVerse} />
+        )}
+      </Animated.View>
       <TabBar active={tab} onChange={setTab} />
     </View>
   );
 }
 
 const s = StyleSheet.create({
+  fill: { flex: 1 },
   root: { flex: 1, backgroundColor: "#0F1013" },
   placeholder: { flex: 1, alignItems: "center", justifyContent: "center" },
   placeholderTitle: { color: "#ECEDEF", fontSize: 22, fontWeight: "700" },

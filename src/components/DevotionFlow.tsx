@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Animated, { FadeInLeft, FadeInRight } from "react-native-reanimated";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -31,6 +32,9 @@ import {
   saveDraft,
 } from "../lib/localStore";
 import type { StartOption } from "./NewScreen";
+import PressableScale from "./PressableScale";
+import ProgressSegment from "./ProgressSegment";
+import SavedOverlay from "./SavedOverlay";
 import { useVerseOfTheDay } from "./useVerseOfTheDay";
 
 const c = {
@@ -91,13 +95,14 @@ type Props = {
 
 function Chip({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [s.chip, pressed && { opacity: 0.7 }]}
+      hitSlop={{ top: 4, bottom: 4 }}
+      style={s.chip}
     >
       <Text style={s.chipText}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -113,6 +118,13 @@ export default function DevotionFlow({
 
   const [ready, setReady] = useState(start !== "draft");
   const [step, setStep] = useState(0);
+  const [done, setDone] = useState(false);
+  const savingRef = useRef(false);
+  const prevStep = useRef(0);
+  const forward = step >= prevStep.current;
+  useEffect(() => {
+    prevStep.current = step;
+  });
 
   const [passage, setPassage] = useState(
     start === "verse" ? (prefill?.passage ?? prettyRef(votd.verse.ref)) : "",
@@ -322,6 +334,8 @@ export default function DevotionFlow({
   };
 
   const finish = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
     await addEntry(owner, {
       passage,
       scripture: verseText,
@@ -334,9 +348,8 @@ export default function DevotionFlow({
       tags,
     });
     await clearDraft(owner);
-    Alert.alert("Devotion saved", "Your devotion is saved on this device.", [
-      { text: "Done", onPress: onSaved },
-    ]);
+    setDone(true);
+    setTimeout(onSaved, 1300);
   };
 
   const addTag = () => {
@@ -420,10 +433,7 @@ export default function DevotionFlow({
 
       <View style={s.progress}>
         {STEPS.map((_, i) => (
-          <View
-            key={i}
-            style={[s.segment, i <= step && { backgroundColor: c.gold }]}
-          />
+          <ProgressSegment key={i} filled={i <= step} />
         ))}
       </View>
 
@@ -444,279 +454,301 @@ export default function DevotionFlow({
         </View>
         <Text style={s.subtitle}>{info.subtitle}</Text>
 
-        {step === 0 && (
-          <>
-            <Text style={s.label} onLayout={track("passage")}>
-              Passage
-            </Text>
-            <TextInput
-              style={s.input}
-              value={passage}
-              onChangeText={(v) => {
-                setPassage(v);
-                setLoadError(undefined);
-              }}
-              placeholder="Type a book, chapter and verse"
-              placeholderTextColor={c.muted}
-              autoCapitalize="words"
-              autoFocus={start === "passage"}
-              {...field("passage")}
-              returnKeyType="search"
-              onSubmitEditing={() => load()}
-            />
-
-            <View style={s.row}>
-              <Pressable
-                onPress={() => setMenuOpen((o) => !o)}
-                style={[s.dropdown]}
-                accessibilityRole="button"
-              >
-                <Text style={s.dropdownText}>{label}</Text>
-                <Ionicons name="chevron-down" size={16} color={c.text} />
-              </Pressable>
-              <Pressable
-                onPress={() => load()}
-                style={[s.loadButton]}
-                accessibilityRole="button"
-              >
-                <Text style={s.loadText}>Load verse</Text>
-              </Pressable>
-            </View>
-
-            {menuOpen && (
-              <View style={s.menu}>
-                {TRANSLATIONS.map((t) => (
-                  <Pressable
-                    key={t.id}
-                    onPress={() => pickTranslation(t.id)}
-                    style={s.menuItem}
-                  >
-                    <Text style={s.menuText}>
-                      {t.label} · {t.name}
-                    </Text>
-                    {t.id === translation && (
-                      <Ionicons name="checkmark" size={18} color={c.gold} />
-                    )}
-                  </Pressable>
-                ))}
-              </View>
-            )}
-
-            <View style={s.box}>
-              <Text style={s.small}>
-                {(passage || "Passage").toUpperCase()}
+        <Animated.View
+          key={step}
+          entering={
+            forward ? FadeInRight.duration(240) : FadeInLeft.duration(240)
+          }
+        >
+          {step === 0 && (
+            <>
+              <Text style={s.label} onLayout={track("passage")}>
+                Passage
               </Text>
-              {loading ? (
-                <ActivityIndicator color={c.gold} style={{ marginTop: 14 }} />
-              ) : verseText ? (
-                <Text style={[s.verseSmall, { marginTop: 10 }]}>
-                  {verseText}
-                </Text>
-              ) : loadError ? (
-                <Text style={[s.errorText, { marginTop: 10 }]}>
-                  {loadError}
-                </Text>
-              ) : (
-                <View style={{ marginTop: 12, gap: 10 }}>
-                  {["100%", "100%", "100%", "55%"].map((w, i) => (
-                    <View
-                      key={i}
-                      style={[s.bar, { width: w as `${number}%` }]}
-                    />
+              <TextInput
+                style={s.input}
+                value={passage}
+                onChangeText={(v) => {
+                  setPassage(v);
+                  setLoadError(undefined);
+                }}
+                placeholder="Type a book, chapter and verse"
+                placeholderTextColor={c.muted}
+                autoCapitalize="words"
+                autoFocus={start === "passage"}
+                {...field("passage")}
+                returnKeyType="search"
+                onSubmitEditing={() => load()}
+              />
+
+              <View style={s.row}>
+                <Pressable
+                  onPress={() => setMenuOpen((o) => !o)}
+                  style={[s.dropdown]}
+                  accessibilityRole="button"
+                >
+                  <Text style={s.dropdownText}>{label}</Text>
+                  <Ionicons name="chevron-down" size={16} color={c.text} />
+                </Pressable>
+                <Pressable
+                  onPress={() => load()}
+                  style={[s.loadButton]}
+                  accessibilityRole="button"
+                >
+                  <Text style={s.loadText}>Load verse</Text>
+                </Pressable>
+              </View>
+
+              {menuOpen && (
+                <View style={s.menu}>
+                  {TRANSLATIONS.map((t) => (
+                    <Pressable
+                      key={t.id}
+                      onPress={() => pickTranslation(t.id)}
+                      style={s.menuItem}
+                    >
+                      <Text style={s.menuText}>
+                        {t.label} · {t.name}
+                      </Text>
+                      {t.id === translation && (
+                        <Ionicons name="checkmark" size={18} color={c.gold} />
+                      )}
+                    </Pressable>
                   ))}
                 </View>
               )}
-            </View>
 
-            <Text style={[s.label, { marginTop: 22 }]}>OR START FROM</Text>
-            <View style={s.chips}>
-              <Chip label="Verse of the day" onPress={useVerseOfTheDayHere} />
-              <Chip
-                label="Reading plan"
-                onPress={() =>
-                  Alert.alert("Coming soon", "Reading plans are not ready yet.")
-                }
-              />
-              <Chip
-                label="Browse Bible"
-                onPress={() =>
-                  Alert.alert(
-                    "Coming soon",
-                    "Browsing the Bible is not ready yet.",
-                  )
-                }
-              />
-            </View>
-          </>
-        )}
-
-        {step === 1 && (
-          <>
-            {verseCard}
-            <View style={[s.chips, { marginTop: 14 }]}>
-              {OBSERVATION_PROMPTS.map((p) => (
-                <Chip
-                  key={p}
-                  label={p}
-                  onPress={() => setObservation(append(observation, p + " "))}
-                />
-              ))}
-            </View>
-            <Text style={[s.label, { marginTop: 18 }]} onLayout={track("obs")}>
-              My observations
-            </Text>
-            <TextInput
-              style={[s.input, s.area, { minHeight: 180 }]}
-              value={observation}
-              onChangeText={setObservation}
-              {...area("obs")}
-              placeholder="Write what you notice in the passage"
-              placeholderTextColor={c.muted}
-              multiline
-              textAlignVertical="top"
-            />
-          </>
-        )}
-
-        {step === 2 && (
-          <>
-            {verseCard}
-            <Text style={[s.label, { marginTop: 18 }]} onLayout={track("app")}>
-              What is God saying to me?
-            </Text>
-            <TextInput
-              style={[s.input, s.area, { minHeight: 150 }]}
-              value={application}
-              onChangeText={setApplication}
-              {...area("app")}
-              placeholder="Write how this applies to you"
-              placeholderTextColor={c.muted}
-              multiline
-              textAlignVertical="top"
-            />
-            <Text style={[s.label, { marginTop: 18 }]} onLayout={track("one")}>
-              One thing I will do
-            </Text>
-            <TextInput
-              style={s.input}
-              value={oneThing}
-              onChangeText={setOneThing}
-              {...field("one")}
-              placeholder="A small step for today"
-              placeholderTextColor={c.muted}
-            />
-            <Pressable
-              onPress={() => setRemind((r) => !r)}
-              style={s.checkRow}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: remind }}
-            >
-              <Text style={s.checkText}>Remind me this evening</Text>
-              <View style={[s.box22, remind && s.box22On]}>
-                {remind && (
-                  <Ionicons name="checkmark" size={16} color={c.onGold} />
+              <View style={s.box}>
+                <Text style={s.small}>
+                  {(passage || "Passage").toUpperCase()}
+                </Text>
+                {loading ? (
+                  <ActivityIndicator color={c.gold} style={{ marginTop: 14 }} />
+                ) : verseText ? (
+                  <Text style={[s.verseSmall, { marginTop: 10 }]}>
+                    {verseText}
+                  </Text>
+                ) : loadError ? (
+                  <Text style={[s.errorText, { marginTop: 10 }]}>
+                    {loadError}
+                  </Text>
+                ) : (
+                  <View style={{ marginTop: 12, gap: 10 }}>
+                    {["100%", "100%", "100%", "55%"].map((w, i) => (
+                      <View
+                        key={i}
+                        style={[s.bar, { width: w as `${number}%` }]}
+                      />
+                    ))}
+                  </View>
                 )}
               </View>
-            </Pressable>
-          </>
-        )}
 
-        {step === 3 && (
-          <>
-            <View style={[s.chips, { marginTop: 4 }]}>
-              {PRAYER_STARTERS.map(([name, text]) => (
+              <Text style={[s.label, { marginTop: 22 }]}>OR START FROM</Text>
+              <View style={s.chips}>
+                <Chip label="Verse of the day" onPress={useVerseOfTheDayHere} />
                 <Chip
-                  key={name}
-                  label={name}
-                  onPress={() => setPrayer(append(prayer, text))}
+                  label="Reading plan"
+                  onPress={() =>
+                    Alert.alert(
+                      "Coming soon",
+                      "Reading plans are not ready yet.",
+                    )
+                  }
                 />
-              ))}
-            </View>
-            <Text
-              style={[s.label, { marginTop: 18 }]}
-              onLayout={track("prayer")}
-            >
-              My prayer
-            </Text>
-            <TextInput
-              style={[s.input, s.area, { minHeight: 130 }]}
-              value={prayer}
-              onChangeText={setPrayer}
-              {...area("prayer")}
-              placeholder="Write your prayer"
-              placeholderTextColor={c.muted}
-              multiline
-              textAlignVertical="top"
-            />
+                <Chip
+                  label="Browse Bible"
+                  onPress={() =>
+                    Alert.alert(
+                      "Coming soon",
+                      "Browsing the Bible is not ready yet.",
+                    )
+                  }
+                />
+              </View>
+            </>
+          )}
 
-            <View style={[s.box, { marginTop: 18 }]}>
-              <Text style={s.small}>YOUR SOAP</Text>
-              {[
-                ["S", passage],
-                ["O", firstLine(observation)],
-                ["A", firstLine(oneThing || application)],
-                ["P", firstLine(prayer)],
-              ].map(([letter, text]) => (
-                <View key={letter} style={s.soapRow}>
-                  <View style={s.badgeSmall}>
-                    <Text style={s.badgeText}>{letter}</Text>
-                  </View>
-                  {text ? (
-                    <Text style={s.soapText} numberOfLines={1}>
-                      {text}
-                    </Text>
-                  ) : (
-                    <View style={[s.bar, { flex: 1 }]} />
-                  )}
-                </View>
-              ))}
-            </View>
-
-            <Text style={[s.label, { marginTop: 18 }]} onLayout={track("tags")}>
-              Tags
-            </Text>
-            <TextInput
-              style={s.input}
-              value={tagInput}
-              onChangeText={setTagInput}
-              {...field("tags")}
-              onSubmitEditing={addTag}
-              placeholder="Add a tag, like peace or family"
-              placeholderTextColor={c.muted}
-              returnKeyType="done"
-              autoCapitalize="none"
-            />
-            {tags.length > 0 && (
-              <View style={[s.chips, { marginTop: 10 }]}>
-                {tags.map((t) => (
-                  <Pressable
-                    key={t}
-                    onPress={() => setTags(tags.filter((x) => x !== t))}
-                    style={[s.chip, s.tag]}
-                    accessibilityLabel={`Remove tag ${t}`}
-                  >
-                    <Text style={s.chipText}>#{t} ✕</Text>
-                  </Pressable>
+          {step === 1 && (
+            <>
+              {verseCard}
+              <View style={[s.chips, { marginTop: 14 }]}>
+                {OBSERVATION_PROMPTS.map((p) => (
+                  <Chip
+                    key={p}
+                    label={p}
+                    onPress={() => setObservation(append(observation, p + " "))}
+                  />
                 ))}
               </View>
-            )}
-          </>
-        )}
+              <Text
+                style={[s.label, { marginTop: 18 }]}
+                onLayout={track("obs")}
+              >
+                My observations
+              </Text>
+              <TextInput
+                style={[s.input, s.area, { minHeight: 180 }]}
+                value={observation}
+                onChangeText={setObservation}
+                {...area("obs")}
+                placeholder="Write what you notice in the passage"
+                placeholderTextColor={c.muted}
+                multiline
+                textAlignVertical="top"
+              />
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              {verseCard}
+              <Text
+                style={[s.label, { marginTop: 18 }]}
+                onLayout={track("app")}
+              >
+                What is God saying to me?
+              </Text>
+              <TextInput
+                style={[s.input, s.area, { minHeight: 150 }]}
+                value={application}
+                onChangeText={setApplication}
+                {...area("app")}
+                placeholder="Write how this applies to you"
+                placeholderTextColor={c.muted}
+                multiline
+                textAlignVertical="top"
+              />
+              <Text
+                style={[s.label, { marginTop: 18 }]}
+                onLayout={track("one")}
+              >
+                One thing I will do
+              </Text>
+              <TextInput
+                style={s.input}
+                value={oneThing}
+                onChangeText={setOneThing}
+                {...field("one")}
+                placeholder="A small step for today"
+                placeholderTextColor={c.muted}
+              />
+              <Pressable
+                onPress={() => setRemind((r) => !r)}
+                style={s.checkRow}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: remind }}
+              >
+                <Text style={s.checkText}>Remind me this evening</Text>
+                <View style={[s.box22, remind && s.box22On]}>
+                  {remind && (
+                    <Ionicons name="checkmark" size={16} color={c.onGold} />
+                  )}
+                </View>
+              </Pressable>
+            </>
+          )}
+
+          {step === 3 && (
+            <>
+              <View style={[s.chips, { marginTop: 4 }]}>
+                {PRAYER_STARTERS.map(([name, text]) => (
+                  <Chip
+                    key={name}
+                    label={name}
+                    onPress={() => setPrayer(append(prayer, text))}
+                  />
+                ))}
+              </View>
+              <Text
+                style={[s.label, { marginTop: 18 }]}
+                onLayout={track("prayer")}
+              >
+                My prayer
+              </Text>
+              <TextInput
+                style={[s.input, s.area, { minHeight: 130 }]}
+                value={prayer}
+                onChangeText={setPrayer}
+                {...area("prayer")}
+                placeholder="Write your prayer"
+                placeholderTextColor={c.muted}
+                multiline
+                textAlignVertical="top"
+              />
+
+              <View style={[s.box, { marginTop: 18 }]}>
+                <Text style={s.small}>YOUR SOAP</Text>
+                {[
+                  ["S", passage],
+                  ["O", firstLine(observation)],
+                  ["A", firstLine(oneThing || application)],
+                  ["P", firstLine(prayer)],
+                ].map(([letter, text]) => (
+                  <View key={letter} style={s.soapRow}>
+                    <View style={s.badgeSmall}>
+                      <Text style={s.badgeText}>{letter}</Text>
+                    </View>
+                    {text ? (
+                      <Text style={s.soapText} numberOfLines={1}>
+                        {text}
+                      </Text>
+                    ) : (
+                      <View style={[s.bar, { flex: 1 }]} />
+                    )}
+                  </View>
+                ))}
+              </View>
+
+              <Text
+                style={[s.label, { marginTop: 18 }]}
+                onLayout={track("tags")}
+              >
+                Tags
+              </Text>
+              <TextInput
+                style={s.input}
+                value={tagInput}
+                onChangeText={setTagInput}
+                {...field("tags")}
+                onSubmitEditing={addTag}
+                placeholder="Add a tag, like peace or family"
+                placeholderTextColor={c.muted}
+                returnKeyType="done"
+                autoCapitalize="none"
+              />
+              {tags.length > 0 && (
+                <View style={[s.chips, { marginTop: 10 }]}>
+                  {tags.map((t) => (
+                    <Pressable
+                      key={t}
+                      onPress={() => setTags(tags.filter((x) => x !== t))}
+                      style={[s.chip, s.tag]}
+                      accessibilityLabel={`Remove tag ${t}`}
+                    >
+                      <Text style={s.chipText}>#{t} ✕</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+            </>
+          )}
+        </Animated.View>
       </ScrollView>
 
       <View
         style={[s.footer, { paddingBottom: kbOpen ? 12 : insets.bottom + 12 }]}
       >
         {step > 0 && (
-          <Pressable
+          <PressableScale
             onPress={() => setStep((n) => n - 1)}
             style={[s.footerButton, s.back]}
             accessibilityRole="button"
           >
             <Text style={s.backText}>Back</Text>
-          </Pressable>
+          </PressableScale>
         )}
-        <Pressable
+        <PressableScale
           onPress={step === 3 ? finish : next}
           style={[s.footerButton, s.primary, { flex: step === 0 ? 1 : 1.7 }]}
           accessibilityRole="button"
@@ -724,8 +756,9 @@ export default function DevotionFlow({
           <Text style={s.primaryText}>
             {step === 3 ? "Save devotion" : `Next: ${STEPS[step + 1].title}`}
           </Text>
-        </Pressable>
+        </PressableScale>
       </View>
+      {done && <SavedOverlay />}
     </SafeAreaView>
   );
 }

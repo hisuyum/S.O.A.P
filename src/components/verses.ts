@@ -158,4 +158,17 @@ export const verses = [
     ref: "Proverbs 27:17",
     text: "Iron sharpeneth iron; So a man sharpeneth the countenance of his friend.",
   },
+  {
+    ref: "1 Thessalonians 5:11",
+    text: "Wherefore comfort yourselves together, and edify one another, even as also ye do.",
+  },
 ];
+
+export function verseExists(reference: string): boolean {
+  return verses.some(
+    (verse) =>
+      verse.ref.trim().toLowerCase() === reference.trim().toLowerCase(),
+  );
+}
+
+console.log(verseExists(""));

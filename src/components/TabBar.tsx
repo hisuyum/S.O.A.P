@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { ComponentProps } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import PressableScale from "./PressableScale";
 
 export type Tab = "home" | "journal" | "new" | "verses" | "me";
 
@@ -26,8 +27,9 @@ export default function TabBar({ active, onChange }: Props) {
         const selected = tab.key === active;
         const color = selected ? "#E2B659" : "#8E9099";
         return (
-          <Pressable
+          <PressableScale
             key={tab.key}
+            scaleTo={0.9}
             style={s.tab}
             onPress={() => onChange(tab.key)}
             accessibilityRole="tab"
@@ -35,7 +37,7 @@ export default function TabBar({ active, onChange }: Props) {
           >
             <Ionicons name={tab.icon} size={22} color={color} />
             <Text style={[s.label, { color }]}>{tab.label}</Text>
-          </Pressable>
+          </PressableScale>
         );
       })}
     </View>
