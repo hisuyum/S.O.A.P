@@ -10,7 +10,6 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { FadeInDown } from "react-native-reanimated";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -23,7 +22,6 @@ import {
   listEntries,
   updateEntry,
 } from "../lib/localStore";
-import PressableScale from "./PressableScale";
 
 const c = {
   bg: "#0F1013",
@@ -381,15 +379,14 @@ export default function JournalScreen({ owner, onOpenDraft }: Props) {
           </Pressable>
         )}
 
-        {shownEntries.map((entry, index) => {
+        {shownEntries.map((entry) => {
           const text = preview(entry);
           const tag = (entry.tags ?? [])[0];
           return (
-            <PressableScale
+            <Pressable
               key={entry.id}
-              entering={FadeInDown.delay(Math.min(index, 6) * 45).duration(240)}
               onPress={() => setSelected(entry)}
-              style={s.card}
+              style={({ pressed }) => [s.card, pressed && { opacity: 0.7 }]}
               accessibilityRole="button"
             >
               <View style={s.rowBetween}>
@@ -421,7 +418,7 @@ export default function JournalScreen({ owner, onOpenDraft }: Props) {
                   ) : null}
                 </View>
               </View>
-            </PressableScale>
+            </Pressable>
           );
         })}
 

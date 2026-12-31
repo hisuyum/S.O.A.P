@@ -1,14 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
-import { ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Platform,
+  Pressable,
   ScrollView,
   Share,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import Animated, { FadeInDown, ZoomIn } from "react-native-reanimated";
+import Animated, { ZoomIn } from "react-native-reanimated";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -69,15 +70,6 @@ const isComplete = (e: Entry) =>
   has(e.observation) &&
   (has(e.application) || has(e.oneThing)) &&
   has(e.prayer);
-
-// Each section slides up and fades in one after another.
-function Enter({ index, children }: { index: number; children: ReactNode }) {
-  return (
-    <Animated.View entering={FadeInDown.delay(index * 55).duration(260)}>
-      {children}
-    </Animated.View>
-  );
-}
 
 function Button({
   label,
@@ -176,117 +168,112 @@ export default function HomeScreen({
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <Enter index={0}>
-          <View style={s.row}>
-            <View>
-              <Text style={s.greeting}>{greeting}</Text>
-              <Text style={s.name}>{name}</Text>
-            </View>
-            {streakLoaded && (
-              <Animated.View
-                entering={ZoomIn.duration(220).delay(250)}
-                style={s.streak}
-              >
-                <Text style={s.streakText}>
-                  Streak · {streak} {streak === 1 ? "day" : "days"}
-                </Text>
-              </Animated.View>
-            )}
+        <View style={s.row}>
+          <View>
+            <Text style={s.greeting}>{greeting}</Text>
+            <Text style={s.name}>{name}</Text>
           </View>
-        </Enter>
-
-        <Enter index={1}>
-          <View style={s.card}>
-            <View style={s.row}>
-              <Text style={s.label}>Verse of the day</Text>
-              <Text style={s.label}>{votd.dateLabel}</Text>
-            </View>
-            <VerseText
-              reference={votd.verse.ref}
-              marked={votd.verse.marked}
-              style={s.verseBig}
-              numberStyle={s.verseNum}
-            />
-            <Text style={s.verseRef}>
-              {votd.verse.ref} · {votd.version}
-            </Text>
-            <View style={s.actions}>
-              <Button
-                label="Write SOAP"
-                primary
-                flex={1}
-                onPress={onWriteSoap}
-              />
-              <Button
-                label="Share"
-                onPress={() =>
-                  Share.share({
-                    message: `${votd.verse.text} — ${votd.verse.ref} (${votd.version})`,
-                  })
-                }
-              />
-              <Button
-                label={saved ? "Saved" : "Save"}
-                active={saved}
-                onPress={toggleSave}
-              />
-            </View>
-          </View>
-        </Enter>
-
-        <Enter index={2}>
-          <PressableScale
-            onPress={onStartNew}
-            accessibilityRole="button"
-            style={[s.card, s.rowCard]}
-          >
-            <Ionicons name="add-circle-outline" size={22} color={c.gold} />
-            <View style={{ flex: 1 }}>
-              <Text style={s.cardHeading}>Start a new devotion</Text>
-              <Text style={[s.label, { marginTop: 2 }]}>
-                About 10 minutes · Scripture, Observation, Application, Prayer
+          {streakLoaded && (
+            <Animated.View
+              entering={ZoomIn.duration(220).delay(250)}
+              style={s.streak}
+            >
+              <Text style={s.streakText}>
+                Streak · {streak} {streak === 1 ? "day" : "days"}
               </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={c.muted} />
-          </PressableScale>
-        </Enter>
+            </Animated.View>
+          )}
+        </View>
+
+        <View style={s.card}>
+          <View style={s.row}>
+            <Text style={s.label}>Verse of the day</Text>
+            <Text style={s.label}>{votd.dateLabel}</Text>
+          </View>
+          <VerseText
+            reference={votd.verse.ref}
+            marked={votd.verse.marked}
+            style={s.verseBig}
+            numberStyle={s.verseNum}
+          />
+          <Text style={s.verseRef}>
+            {votd.verse.ref} · {votd.version}
+          </Text>
+          <View style={s.actions}>
+            <Button label="Write SOAP" primary flex={1} onPress={onWriteSoap} />
+            <Button
+              label="Share"
+              onPress={() =>
+                Share.share({
+                  message: `${votd.verse.text} — ${votd.verse.ref} (${votd.version})`,
+                })
+              }
+            />
+            <Button
+              label={saved ? "Saved" : "Save"}
+              active={saved}
+              onPress={toggleSave}
+            />
+          </View>
+        </View>
+
+        <Pressable
+          onPress={onStartNew}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            s.card,
+            s.rowCard,
+            pressed && { opacity: 0.7 },
+          ]}
+        >
+          <Ionicons name="add-circle-outline" size={22} color={c.gold} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.cardHeading}>Start a new devotion</Text>
+            <Text style={[s.label, { marginTop: 2 }]}>
+              About 10 minutes · Scripture, Observation, Application, Prayer
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={c.muted} />
+        </Pressable>
 
         {draft && (
-          <Enter index={3}>
-            <PressableScale
-              onPress={onContinueDraft}
-              accessibilityRole="button"
-              style={s.card}
-            >
-              <View style={s.row}>
-                <Text style={s.cardHeading}>Continue draft</Text>
-                <Text style={s.label}>Step {draft.step} of 4</Text>
-              </View>
-              <Text style={[s.label, { marginTop: 10 }]}>
-                {draft.passage} · {STEP_NAMES[draft.step - 1]}
-              </Text>
-              <View style={s.progress}>
-                {[0, 1, 2, 3].map((i) => (
-                  <View
-                    key={i}
-                    style={[
-                      s.step,
-                      i < draft.step && { backgroundColor: c.gold },
-                    ]}
-                  />
-                ))}
-              </View>
-            </PressableScale>
-          </Enter>
+          <Pressable
+            onPress={onContinueDraft}
+            accessibilityRole="button"
+            style={({ pressed }) => [s.card, pressed && { opacity: 0.7 }]}
+          >
+            <View style={s.row}>
+              <Text style={s.cardHeading}>Continue draft</Text>
+              <Text style={s.label}>Step {draft.step} of 4</Text>
+            </View>
+            <Text style={[s.label, { marginTop: 10 }]}>
+              {draft.passage} · {STEP_NAMES[draft.step - 1]}
+            </Text>
+            <View style={s.progress}>
+              {[0, 1, 2, 3].map((i) => (
+                <View
+                  key={i}
+                  style={[
+                    s.step,
+                    i < draft.step && { backgroundColor: c.gold },
+                  ]}
+                />
+              ))}
+            </View>
+          </Pressable>
         )}
 
         {recent && (
-          <Enter index={4}>
+          <>
             <Text style={[s.label, { marginBottom: 10 }]}>Recent</Text>
-            <PressableScale
+            <Pressable
               onPress={onOpenRecent}
               accessibilityRole="button"
-              style={[s.card, s.row]}
+              style={({ pressed }) => [
+                s.card,
+                s.row,
+                pressed && { opacity: 0.7 },
+              ]}
             >
               <View>
                 <Text style={s.cardHeading}>
@@ -298,8 +285,8 @@ export default function HomeScreen({
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={c.muted} />
-            </PressableScale>
-          </Enter>
+            </Pressable>
+          </>
         )}
       </ScrollView>
     </SafeAreaView>

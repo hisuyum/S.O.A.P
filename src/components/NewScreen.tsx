@@ -1,10 +1,8 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
-import PressableScale from "./PressableScale";
 import { useVerseOfTheDay } from "./useVerseOfTheDay";
 
 export type StartOption = "verse" | "passage" | "plan" | "draft";
@@ -16,27 +14,23 @@ type Props = {
 };
 
 function Option({
-  index,
   title,
   subtitle,
   onPress,
 }: {
-  index: number;
   title: string;
   subtitle: string;
   onPress: () => void;
 }) {
   return (
-    <Animated.View entering={FadeInDown.delay(index * 60).duration(260)}>
-      <PressableScale
-        onPress={onPress}
-        accessibilityRole="button"
-        style={s.card}
-      >
-        <Text style={s.cardTitle}>{title}</Text>
-        <Text style={s.cardSubtitle}>{subtitle}</Text>
-      </PressableScale>
-    </Animated.View>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [s.card, pressed && { opacity: 0.7 }]}
+    >
+      <Text style={s.cardTitle}>{title}</Text>
+      <Text style={s.cardSubtitle}>{subtitle}</Text>
+    </Pressable>
   );
 }
 
@@ -58,26 +52,22 @@ export default function NewScreen({ onSelect, draft }: Props) {
 
         <View style={s.list}>
           <Option
-            index={0}
             title="Verse of the day"
             subtitle={votd.verse.ref}
             onPress={() => onSelect("verse")}
           />
           <Option
-            index={1}
             title="Choose a passage"
             subtitle="Type a book, chapter and verse"
             onPress={() => onSelect("passage")}
           />
           <Option
-            index={2}
             title="Reading plan"
             subtitle="Pick up where you left off"
             onPress={() => onSelect("plan")}
           />
           {draft && (
             <Option
-              index={3}
               title="Continue draft"
               subtitle={`${draft.passage} · Step ${draft.step} of 4`}
               onPress={() => onSelect("draft")}
