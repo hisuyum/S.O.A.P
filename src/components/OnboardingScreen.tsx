@@ -1,17 +1,25 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ComponentRef, useRef, useState } from "react";
+import {
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, {
-  Easing,
+  Extrapolation,
   FadeIn,
-  FadeInLeft,
-  FadeInRight,
+  SharedValue,
+  interpolate,
   interpolateColor,
   useAnimatedStyle,
   useSharedValue,
-  withTiming,
 } from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
 import PressableScale from "./PressableScale";
 
 const c = {
@@ -86,29 +94,55 @@ function GhostButton({
   );
 }
 
-// One of the three progress dots: the current one stretches and turns gold.
-function Dot({ active }: { active: boolean }) {
-  const t = useSharedValue(active ? 1 : 0);
-  useEffect(() => {
-    t.value = withTiming(active ? 1 : 0, {
-      duration: 260,
-      easing: Easing.out(Easing.cubic),
-    });
-  }, [active, t]);
-  const style = useAnimatedStyle(() => ({
-    width: 8 + 14 * t.value,
-    backgroundColor: interpolateColor(t.value, [0, 1], ["#2A2C33", "#E2B659"]),
-  }));
+// One of the three progress dots. It stretches and turns gold as its page
+// slides into view, following your finger while you swipe.
+function Dot({
+  index,
+  scrollX,
+  width,
+}: {
+  index: number;
+  scrollX: SharedValue<number>;
+  width: number;
+}) {
+  const style = useAnimatedStyle(() => {
+    const page = scrollX.value / width;
+    const t = interpolate(
+      page,
+      [index - 1, index, index + 1],
+      [0, 1, 0],
+      Extrapolation.CLAMP,
+    );
+    return {
+      width: 8 + 14 * t,
+      backgroundColor: interpolateColor(t, [0, 1], ["#2A2C33", "#E2B659"]),
+    };
+  });
   return <Animated.View style={[s.dot, style]} />;
 }
 
 export default function OnboardingScreen({ onFinish }: Props) {
   const [step, setStep] = useState(0);
-  const prevStep = useRef(0);
-  const forward = step >= prevStep.current;
-  useEffect(() => {
-    prevStep.current = step;
-  });
+  const { width } = useWindowDimensions();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrollX = useSharedValue(0);
+  const autoScrolling = useRef(false);
+
+  // Move to a page with the buttons; swiping does the same by itself.
+  const goTo = (i: number) => {
+    autoScrolling.current = true;
+    setTimeout(() => (autoScrolling.current = false), 450);
+    setStep(i);
+    scrollRef.current?.scrollTo({ x: i * width, animated: true });
+  };
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const x = e.nativeEvent.contentOffset.x;
+    scrollX.value = x;
+    const page = Math.round(x / width);
+    if (!autoScrolling.current && page !== step && page >= 0 && page < STEPS) {
+      setStep(page);
+    }
+  };
   const [pick, setPick] = useState("6:30 AM");
   const [reminder, setReminder] = useState<string | null>(null);
 
@@ -123,14 +157,14 @@ export default function OnboardingScreen({ onFinish }: Props) {
     onFinish(startFirst);
   };
 
-  const next = () => setStep((n) => Math.min(n + 1, STEPS - 1));
+  const next = () => goTo(Math.min(step + 1, STEPS - 1));
 
   return (
     <SafeAreaView style={s.screen}>
       <View style={s.topRow}>
         {step > 0 ? (
           <Pressable
-            onPress={() => setStep((n) => n - 1)}
+            onPress={() => goTo(step - 1)}
             hitSlop={12}
             accessibilityRole="button"
           >
@@ -148,84 +182,77 @@ export default function OnboardingScreen({ onFinish }: Props) {
         </Pressable>
       </View>
 
-      <View style={s.body}>
-        <Animated.View
-          key={step}
-          entering={
-            forward ? FadeInRight.duration(240) : FadeInLeft.duration(240)
-          }
-        >
-          {step === 0 && (
-            <>
-              <Text style={s.title}>Meet S.O.A.P.</Text>
-              <Text style={s.subtitle}>
-                A simple way to spend time in God's Word each day.
-              </Text>
-              <View style={s.list}>
-                {SOAP.map((item) => (
-                  <View key={item.letter} style={s.soapRow}>
-                    <View style={s.tile}>
-                      <Text style={s.tileLetter}>{item.letter}</Text>
-                    </View>
-                    <View style={s.soapText}>
-                      <Text style={s.word}>{item.word}</Text>
-                      <Text style={s.detail}>{item.text}</Text>
-                    </View>
-                  </View>
-                ))}
+      <ScrollView
+        ref={scrollRef}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={onScroll}
+        style={s.pager}
+      >
+        <View style={[s.page, { width }]}>
+          <Text style={s.title}>Meet S.O.A.P.</Text>
+          <Text style={s.subtitle}>
+            A simple way to spend time in God's Word each day.
+          </Text>
+          <View style={s.list}>
+            {SOAP.map((item) => (
+              <View key={item.letter} style={s.soapRow}>
+                <View style={s.tile}>
+                  <Text style={s.tileLetter}>{item.letter}</Text>
+                </View>
+                <View style={s.soapText}>
+                  <Text style={s.word}>{item.word}</Text>
+                  <Text style={s.detail}>{item.text}</Text>
+                </View>
               </View>
-            </>
-          )}
-
-          {step === 1 && (
-            <>
-              <Text style={s.title}>When do you want to write?</Text>
-              <Text style={s.subtitle}>
-                Pick a daily reminder. You can change it any time in Me.
-              </Text>
-              <View style={s.chips}>
-                {TIMES.map((time) => {
-                  const selected = time === pick;
-                  return (
-                    <Pressable
-                      key={time}
-                      onPress={() => setPick(time)}
-                      style={[s.chip, selected && s.chipSelected]}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                    >
-                      <Text style={[s.chipText, selected && { color: c.gold }]}>
-                        {time}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </>
-          )}
-
-          {step === 2 && (
-            <>
-              <Text style={s.title}>Write your first one</Text>
-              <Text style={s.subtitle}>
-                Start with today's verse. It takes about 10 minutes.
-              </Text>
-              <View style={s.card}>
-                <Text style={s.cardLabel}>TODAY'S VERSE</Text>
-                <Text style={s.cardTitle}>Psalm 23:1–3</Text>
-                <Text style={s.cardLabel}>
-                  Scripture · Observation · Application · Prayer
-                </Text>
-              </View>
-            </>
-          )}
-        </Animated.View>
-      </View>
+            ))}
+          </View>
+        </View>
+        <View style={[s.page, { width }]}>
+          <Text style={s.title}>When do you want to write?</Text>
+          <Text style={s.subtitle}>
+            Pick a daily reminder. You can change it any time in Me.
+          </Text>
+          <View style={s.chips}>
+            {TIMES.map((time) => {
+              const selected = time === pick;
+              return (
+                <Pressable
+                  key={time}
+                  onPress={() => setPick(time)}
+                  style={[s.chip, selected && s.chipSelected]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                >
+                  <Text style={[s.chipText, selected && { color: c.gold }]}>
+                    {time}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+        <View style={[s.page, { width }]}>
+          <Text style={s.title}>Write your first one</Text>
+          <Text style={s.subtitle}>
+            Start with today's verse. It takes about 10 minutes.
+          </Text>
+          <View style={s.card}>
+            <Text style={s.cardLabel}>TODAY'S VERSE</Text>
+            <Text style={s.cardTitle}>Psalm 23:1–3</Text>
+            <Text style={s.cardLabel}>
+              Scripture · Observation · Application · Prayer
+            </Text>
+          </View>
+        </View>
+      </ScrollView>
 
       <View style={s.footer}>
         <View style={s.dots}>
           {Array.from({ length: STEPS }).map((_, i) => (
-            <Dot key={i} active={i === step} />
+            <Dot key={i} index={i} scrollX={scrollX} width={width} />
           ))}
         </View>
 
@@ -283,6 +310,8 @@ const s = StyleSheet.create({
     minHeight: 40,
   },
   topText: { color: c.muted, fontSize: 13.5 },
+  pager: { flex: 1, marginHorizontal: -20 },
+  page: { paddingHorizontal: 20, justifyContent: "center" },
   body: { flex: 1, justifyContent: "center" },
   title: { color: c.text, fontSize: 26, fontWeight: "700" },
   subtitle: {
