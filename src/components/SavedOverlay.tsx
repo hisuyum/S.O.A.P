@@ -25,7 +25,11 @@ export default function SavedOverlay() {
 
 const s = StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFill,
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: "rgba(15,16,19,0.97)",
     alignItems: "center",
     justifyContent: "center",

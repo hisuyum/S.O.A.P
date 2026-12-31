@@ -1,7 +1,18 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInLeft,
+  FadeInRight,
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import PressableScale from "./PressableScale";
 
 const c = {
   bg: "#0F1013",
@@ -38,41 +49,66 @@ type Props = {
 function PrimaryButton({
   label,
   onPress,
+  flex,
 }: {
   label: string;
   onPress: () => void;
+  flex?: number;
 }) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [s.button, s.primary, pressed && s.pressed]}
+      style={[s.button, s.primary, flex ? { flex } : null]}
     >
       <Text style={s.primaryText}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
 function GhostButton({
   label,
   onPress,
+  flex,
 }: {
   label: string;
   onPress: () => void;
+  flex?: number;
 }) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [s.button, s.ghost, pressed && s.pressed]}
+      style={[s.button, s.ghost, flex ? { flex } : null]}
     >
       <Text style={s.ghostText}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
+}
+
+// One of the three progress dots: the current one stretches and turns gold.
+function Dot({ active }: { active: boolean }) {
+  const t = useSharedValue(active ? 1 : 0);
+  useEffect(() => {
+    t.value = withTiming(active ? 1 : 0, {
+      duration: 260,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [active, t]);
+  const style = useAnimatedStyle(() => ({
+    width: 8 + 14 * t.value,
+    backgroundColor: interpolateColor(t.value, [0, 1], ["#2A2C33", "#E2B659"]),
+  }));
+  return <Animated.View style={[s.dot, style]} />;
 }
 
 export default function OnboardingScreen({ onFinish }: Props) {
   const [step, setStep] = useState(0);
+  const prevStep = useRef(0);
+  const forward = step >= prevStep.current;
+  useEffect(() => {
+    prevStep.current = step;
+  });
   const [pick, setPick] = useState("6:30 AM");
   const [reminder, setReminder] = useState<string | null>(null);
 
@@ -113,109 +149,125 @@ export default function OnboardingScreen({ onFinish }: Props) {
       </View>
 
       <View style={s.body}>
-        {step === 0 && (
-          <>
-            <Text style={s.title}>Meet S.O.A.P.</Text>
-            <Text style={s.subtitle}>
-              A simple way to spend time in God's Word each day.
-            </Text>
-            <View style={s.list}>
-              {SOAP.map((item) => (
-                <View key={item.letter} style={s.soapRow}>
-                  <View style={s.tile}>
-                    <Text style={s.tileLetter}>{item.letter}</Text>
-                  </View>
-                  <View style={s.soapText}>
-                    <Text style={s.word}>{item.word}</Text>
-                    <Text style={s.detail}>{item.text}</Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-          </>
-        )}
-
-        {step === 1 && (
-          <>
-            <Text style={s.title}>When do you want to write?</Text>
-            <Text style={s.subtitle}>
-              Pick a daily reminder. You can change it any time in Me.
-            </Text>
-            <View style={s.chips}>
-              {TIMES.map((time) => {
-                const selected = time === pick;
-                return (
-                  <Pressable
-                    key={time}
-                    onPress={() => setPick(time)}
-                    style={[s.chip, selected && s.chipSelected]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                  >
-                    <Text style={[s.chipText, selected && { color: c.gold }]}>
-                      {time}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </>
-        )}
-
-        {step === 2 && (
-          <>
-            <Text style={s.title}>Write your first one</Text>
-            <Text style={s.subtitle}>
-              Start with today's verse. It takes about 10 minutes.
-            </Text>
-            <View style={s.card}>
-              <Text style={s.cardLabel}>TODAY'S VERSE</Text>
-              <Text style={s.cardTitle}>Psalm 23:1–3</Text>
-              <Text style={s.cardLabel}>
-                Scripture · Observation · Application · Prayer
+        <Animated.View
+          key={step}
+          entering={
+            forward ? FadeInRight.duration(240) : FadeInLeft.duration(240)
+          }
+        >
+          {step === 0 && (
+            <>
+              <Text style={s.title}>Meet S.O.A.P.</Text>
+              <Text style={s.subtitle}>
+                A simple way to spend time in God's Word each day.
               </Text>
-            </View>
-          </>
-        )}
+              <View style={s.list}>
+                {SOAP.map((item) => (
+                  <View key={item.letter} style={s.soapRow}>
+                    <View style={s.tile}>
+                      <Text style={s.tileLetter}>{item.letter}</Text>
+                    </View>
+                    <View style={s.soapText}>
+                      <Text style={s.word}>{item.word}</Text>
+                      <Text style={s.detail}>{item.text}</Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            </>
+          )}
+
+          {step === 1 && (
+            <>
+              <Text style={s.title}>When do you want to write?</Text>
+              <Text style={s.subtitle}>
+                Pick a daily reminder. You can change it any time in Me.
+              </Text>
+              <View style={s.chips}>
+                {TIMES.map((time) => {
+                  const selected = time === pick;
+                  return (
+                    <Pressable
+                      key={time}
+                      onPress={() => setPick(time)}
+                      style={[s.chip, selected && s.chipSelected]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                    >
+                      <Text style={[s.chipText, selected && { color: c.gold }]}>
+                        {time}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              <Text style={s.title}>Write your first one</Text>
+              <Text style={s.subtitle}>
+                Start with today's verse. It takes about 10 minutes.
+              </Text>
+              <View style={s.card}>
+                <Text style={s.cardLabel}>TODAY'S VERSE</Text>
+                <Text style={s.cardTitle}>Psalm 23:1–3</Text>
+                <Text style={s.cardLabel}>
+                  Scripture · Observation · Application · Prayer
+                </Text>
+              </View>
+            </>
+          )}
+        </Animated.View>
       </View>
 
       <View style={s.footer}>
         <View style={s.dots}>
           {Array.from({ length: STEPS }).map((_, i) => (
-            <View key={i} style={[s.dot, i === step && s.dotActive]} />
+            <Dot key={i} active={i === step} />
           ))}
         </View>
 
-        {step === 0 && <PrimaryButton label="Next" onPress={next} />}
+        <Animated.View key={step} entering={FadeIn.duration(220)}>
+          {step === 0 && <PrimaryButton label="Next" onPress={next} />}
 
-        {step === 1 && (
-          <>
-            <PrimaryButton
-              label="Set reminder"
-              onPress={() => {
-                setReminder(pick);
-                next();
-              }}
-            />
-            <GhostButton
-              label="Not now"
-              onPress={() => {
-                setReminder(null);
-                next();
-              }}
-            />
-          </>
-        )}
+          {step === 1 && (
+            <View style={s.buttonRow}>
+              <GhostButton
+                label="Not now"
+                flex={1}
+                onPress={() => {
+                  setReminder(null);
+                  next();
+                }}
+              />
+              <PrimaryButton
+                label="Set reminder"
+                flex={1.4}
+                onPress={() => {
+                  setReminder(pick);
+                  next();
+                }}
+              />
+            </View>
+          )}
 
-        {step === 2 && (
-          <>
-            <PrimaryButton
-              label="Start my first SOAP"
-              onPress={() => finish(true)}
-            />
-            <GhostButton label="Skip for now" onPress={() => finish(false)} />
-          </>
-        )}
+          {step === 2 && (
+            <View style={s.buttonRow}>
+              <GhostButton
+                label="Skip for now"
+                flex={1}
+                onPress={() => finish(false)}
+              />
+              <PrimaryButton
+                label="Start my first SOAP"
+                flex={1.4}
+                onPress={() => finish(true)}
+              />
+            </View>
+          )}
+        </Animated.View>
       </View>
     </SafeAreaView>
   );
@@ -308,7 +360,8 @@ const s = StyleSheet.create({
   },
   primary: { backgroundColor: c.gold },
   primaryText: { color: c.onGold, fontSize: 14, fontWeight: "500" },
-  ghost: { borderWidth: 1, borderColor: c.border, marginTop: 12 },
+  ghost: { borderWidth: 1, borderColor: c.border },
+  buttonRow: { flexDirection: "row", gap: 12 },
   ghostText: { color: c.text, fontSize: 14, fontWeight: "500" },
   pressed: { opacity: 0.7 },
 });
