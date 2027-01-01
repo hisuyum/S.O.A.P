@@ -15,6 +15,12 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { choosePhoto, getPhoto, removePhoto } from "../lib/profilePhoto";
+import {
+  disableDailyReminder,
+  enableDailyReminder,
+  getReminderTime,
+  REMINDER_TIMES,
+} from "../lib/reminders";
 
 const c = {
   bg: "#0F1013",
@@ -177,6 +183,31 @@ export default function ProfileScreen({
     prompts: true,
   });
 
+  // Daily reminder: a real notification, scheduled when it is turned on.
+  const [reminderTime, setReminderTime] = useState<string | null>(null);
+  useEffect(() => {
+    getReminderTime().then(setReminderTime);
+  }, []);
+  const toggleDaily = async () => {
+    if (reminderTime) {
+      await disableDailyReminder();
+      setReminderTime(null);
+      return;
+    }
+    const time = "6:30 AM";
+    if (await enableDailyReminder(time)) {
+      setReminderTime(time);
+    } else {
+      Alert.alert(
+        "Notifications are off",
+        "Allow notifications for S.O.A.P in your phone's settings to get a daily reminder.",
+      );
+    }
+  };
+  const changeTime = async (time: string) => {
+    if (await enableDailyReminder(time)) setReminderTime(time);
+  };
+
   const toggle = (key: keyof Prefs) =>
     setPrefs((p) => ({ ...p, [key]: !p[key] }));
 
@@ -274,10 +305,31 @@ export default function ProfileScreen({
         {/* NOTIFICATIONS AND PREFERENCES */}
         <Card>
           <CheckRow
-            label="Daily SOAP reminder · 6:30 AM"
-            checked={prefs.daily}
-            onPress={() => toggle("daily")}
+            label={`Daily SOAP reminder${reminderTime ? ` · ${reminderTime}` : ""}`}
+            checked={reminderTime !== null}
+            onPress={toggleDaily}
           />
+
+          {reminderTime && (
+            <View style={s.timeRow}>
+              {REMINDER_TIMES.map((time) => {
+                const on = time === reminderTime;
+                return (
+                  <Pressable
+                    key={time}
+                    onPress={() => changeTime(time)}
+                    style={[s.timeChip, on && s.timeChipOn]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                  >
+                    <Text style={[s.timeChipText, on && { color: c.gold }]}>
+                      {time}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
 
           <CheckRow
             label="Verse of the day · 6:00 AM"
@@ -304,6 +356,23 @@ export default function ProfileScreen({
 }
 
 const s = StyleSheet.create({
+  timeRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    paddingBottom: 10,
+  },
+  timeChip: {
+    height: 32,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: c.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  timeChipOn: { borderColor: c.gold },
+  timeChipText: { color: c.text, fontSize: 12.5 },
   screen: {
     flex: 1,
     backgroundColor: c.bg,

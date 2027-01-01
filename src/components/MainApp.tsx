@@ -84,7 +84,10 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
     });
   }, []);
 
-  const [flow, setFlow] = useState<StartOption | null>(null);
+  // From onboarding ("Start my first SOAP") we open the flow on today's verse.
+  const [flow, setFlow] = useState<StartOption | null>(
+    initialTab === "new" ? "verse" : null,
+  );
   const [recent, setRecent] = useState<Entry | null>(null);
   const [prefill, setPrefill] = useState<{
     passage: string;

@@ -1,8 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ComponentRef, useRef, useState } from "react";
 import {
+  Alert,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,7 +12,6 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, {
   Extrapolation,
   FadeIn,
@@ -20,7 +21,11 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { enableDailyReminder } from "../lib/reminders";
 import PressableScale from "./PressableScale";
+import { useVerseOfTheDay } from "./useVerseOfTheDay";
+import VerseText from "./VerseText";
 
 const c = {
   bg: "#0F1013",
@@ -124,6 +129,7 @@ function Dot({
 export default function OnboardingScreen({ onFinish }: Props) {
   const [step, setStep] = useState(0);
   const { width } = useWindowDimensions();
+  const votd = useVerseOfTheDay();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrollX = useSharedValue(0);
   const autoScrolling = useRef(false);
@@ -240,10 +246,15 @@ export default function OnboardingScreen({ onFinish }: Props) {
             Start with today's verse. It takes about 10 minutes.
           </Text>
           <View style={s.card}>
-            <Text style={s.cardLabel}>TODAY'S VERSE</Text>
-            <Text style={s.cardTitle}>Psalm 23:1–3</Text>
+            <Text style={s.cardLabel}>Today's verse</Text>
+            <VerseText
+              reference={votd.verse.ref}
+              marked={votd.verse.marked}
+              style={s.verse}
+              numberStyle={s.verseNum}
+            />
             <Text style={s.cardLabel}>
-              Scripture · Observation · Application · Prayer
+              {votd.verse.ref} · {votd.version}
             </Text>
           </View>
         </View>
@@ -272,8 +283,17 @@ export default function OnboardingScreen({ onFinish }: Props) {
               <PrimaryButton
                 label="Set reminder"
                 flex={1.4}
-                onPress={() => {
-                  setReminder(pick);
+                onPress={async () => {
+                  // Schedules a real daily notification (asks permission first).
+                  const ok = await enableDailyReminder(pick);
+                  if (ok) {
+                    setReminder(pick);
+                  } else {
+                    Alert.alert(
+                      "Notifications are off",
+                      "Allow notifications for S.O.A.P in your phone's settings, then turn the reminder on in Me.",
+                    );
+                  }
                   next();
                 }}
               />
@@ -365,6 +385,14 @@ const s = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
   },
+  verse: {
+    fontFamily: Platform.select({ ios: "Georgia", default: "serif" }),
+    fontSize: 18,
+    lineHeight: 28,
+    color: c.text,
+    marginVertical: 12,
+  },
+  verseNum: { fontSize: 12, color: c.muted },
   cardLabel: { color: c.muted, fontSize: 11.5 },
   cardTitle: {
     color: c.text,
