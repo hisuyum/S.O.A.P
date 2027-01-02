@@ -1,14 +1,20 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useCallback, useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert } from "react-native";
 import GuestNameScreen from "../components/GuessNameScreen";
 import LoadingScreen from "../components/LoadingScreen";
-import MainApp from "../components/MainApp";
+import MainApp, { type Boot } from "../components/MainApp";
 import OnboardingScreen from "../components/OnboardingScreen";
 import type { Tab } from "../components/TabBar";
 import WelcomeScreen from "../components/WelcomeScreen";
 import { signInWithGoogle } from "../lib/googleSignIn";
-import { getGuest, saveGuest, setGuestActive } from "../lib/localStore";
+import {
+  getDraft,
+  getGuest,
+  listEntries,
+  saveGuest,
+  setGuestActive,
+} from "../lib/localStore";
 import { supabase } from "../lib/supabase";
 
 type Step = "loading" | "welcome" | "guestName" | "onboarding" | "home";
@@ -33,22 +39,78 @@ export default function Index() {
   const [savedGuestName, setSavedGuestName] = useState("");
   const [startTab, setStartTab] = useState<Tab>("home");
 
-  // Skip the welcome screen if the user is already signed in.
-  const finishLoading = useCallback(async () => {
-    const { data } = await supabase.auth.getSession();
-    if (!data.session) {
-      // A returning guest goes straight back to their own journal.
-      const guest = await getGuest();
-      if (guest.active && guest.name) {
-        setGuestName(guest.name);
-        setStep((await hasSeenOnboarding()) ? "home" : "onboarding");
-      } else {
-        setStep("welcome");
+  // What the loading screen shows, and the data it fetched for Home.
+  const [loadState, setLoadState] = useState({
+    progress: 0.05,
+    label: "Starting…",
+  });
+  const [boot, setBoot] = useState<Boot | undefined>();
+
+  // The real startup work. The bar moves as each step finishes.
+  useEffect(() => {
+    let cancelled = false;
+    const update = (progress: number, label: string) => {
+      if (!cancelled) setLoadState({ progress, label });
+    };
+    const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    (async () => {
+      const started = Date.now();
+
+      update(0.15, "Checking your account…");
+      const { data } = await supabase.auth.getSession();
+      const user = data.session?.user ?? null;
+
+      update(0.4, user ? "Loading your profile…" : "Checking this phone…");
+      const guest = user ? null : await getGuest();
+      const isGuest = !user && !!guest?.active && !!guest.name;
+      const owner = user ? user.id : isGuest ? "guest" : null;
+
+      let bootData: Boot | undefined;
+      if (owner) {
+        update(0.65, "Loading your devotions…");
+        const [entries, draft] = await Promise.all([
+          listEntries(owner),
+          getDraft(owner),
+        ]);
+        const meta = user?.user_metadata ?? {};
+        const picture = meta.avatar_url ?? meta.picture;
+        const savedName = meta.name ?? meta.full_name;
+        bootData = {
+          owner,
+          name:
+            typeof savedName === "string" && savedName
+              ? savedName
+              : guest?.name || "Guest",
+          email: user ? (user.email ?? null) : null,
+          googlePhoto: typeof picture === "string" && picture ? picture : null,
+          recent: entries[0] ?? null,
+          draft: draft
+            ? {
+                passage: draft.passage || "Untitled passage",
+                step: draft.step + 1,
+              }
+            : null,
+        };
       }
-      return;
-    }
-    // Signed in (including right after Google sign-in): show the intro once.
-    setStep((await hasSeenOnboarding()) ? "home" : "onboarding");
+
+      update(0.85, "Almost ready…");
+      const seen = owner ? await hasSeenOnboarding() : true;
+
+      // Keep the screen up for a moment so it never just flashes.
+      await pause(Math.max(0, 900 - (Date.now() - started)));
+      update(1, "Ready");
+      await pause(300);
+      if (cancelled) return;
+
+      if (bootData) setBoot(bootData);
+      if (isGuest && guest) setGuestName(guest.name);
+      setStep(!owner ? "welcome" : seen ? "home" : "onboarding");
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // New users see the short intro once; everyone else goes straight home.
@@ -67,6 +129,7 @@ export default function Index() {
   const leaveToWelcome = async () => {
     await setGuestActive(false);
     setGuestName("");
+    setBoot(undefined);
     setStep("welcome");
   };
 
@@ -77,6 +140,7 @@ export default function Index() {
       if (signedIn) {
         await setGuestActive(false);
         setGuestName("");
+        setBoot(undefined);
         goHome();
       }
     } catch (e) {
@@ -88,7 +152,9 @@ export default function Index() {
   };
 
   if (step === "loading") {
-    return <LoadingScreen onFinish={finishLoading} />;
+    return (
+      <LoadingScreen progress={loadState.progress} label={loadState.label} />
+    );
   }
 
   if (step === "welcome") {
@@ -102,6 +168,7 @@ export default function Index() {
         onContinue={async (name) => {
           await saveGuest(name);
           setGuestName(name);
+          setBoot(undefined);
           goHome();
         }}
         onBack={() => setStep("welcome")}
@@ -122,6 +189,7 @@ export default function Index() {
 
   return (
     <MainApp
+      boot={boot}
       guestName={guestName}
       initialTab={startTab}
       onLogout={leaveToWelcome}

@@ -1,27 +1,30 @@
-import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import Animated, {
+  Easing,
+  FadeIn,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { prettyRef } from "../lib/bible";
+import { stripMarkers } from "./VerseText";
 import { verses } from "./verses";
 
-export default function LoadingScreen({ onFinish }: { onFinish: () => void }) {
-  const progress = useRef(new Animated.Value(0)).current;
+type Props = {
+  progress: number; // 0 to 1, how much of the startup work is done
+  label: string; // what the app is doing right now
+};
 
+export default function LoadingScreen({ progress, label }: Props) {
+  const fill = useSharedValue(0);
   useEffect(() => {
-    const animation = Animated.timing(progress, {
-      toValue: 1,
-      duration: 2500,
-      easing: Easing.inOut(Easing.ease),
-      useNativeDriver: false, // width can't use the native driver
+    fill.value = withTiming(progress, {
+      duration: 350,
+      easing: Easing.out(Easing.cubic),
     });
-    animation.start(({ finished }) => {
-      if (finished) onFinish();
-    });
-    return () => animation.stop();
-  }, [progress, onFinish]);
-
-  const width = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: ["0%", "100%"],
-  });
+  }, [progress, fill]);
+  const barStyle = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
 
   const [verse] = useState(
     () => verses[Math.floor(Math.random() * verses.length)],
@@ -38,12 +41,14 @@ export default function LoadingScreen({ onFinish }: { onFinish: () => void }) {
       </View>
 
       <View style={s.track}>
-        <Animated.View style={[s.fill, { width }]} />
+        <Animated.View style={[s.fill, barStyle]} />
       </View>
-      <Text style={s.loading}>Loading…</Text>
+      <Text style={s.loading}>{label}</Text>
 
-      <Text style={s.verse}>“{verse.text}”</Text>
-      <Text style={s.reference}>{verse.ref} · NIV</Text>
+      <Animated.View entering={FadeIn.duration(400)} style={s.quote}>
+        <Text style={s.verse}>“{stripMarkers(verse.text)}”</Text>
+        <Text style={s.reference}>{prettyRef(verse.ref)} · KJV</Text>
+      </Animated.View>
     </View>
   );
 }
@@ -78,12 +83,12 @@ const s = StyleSheet.create({
   },
   fill: { height: "100%", borderRadius: 2, backgroundColor: "#E2B659" },
   loading: { color: "#8E9099", fontSize: 12, marginTop: 20 },
+  quote: { alignItems: "center", marginTop: 40 },
   verse: {
     color: "#D5D6DA",
     fontSize: 15,
     lineHeight: 23,
     textAlign: "center",
-    marginTop: 40,
   },
   reference: { color: "#E2B659", fontSize: 11.5, marginTop: 9 },
 });

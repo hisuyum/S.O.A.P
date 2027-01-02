@@ -31,20 +31,38 @@ const titles: Record<Tab, string> = {
   me: "Me",
 };
 
+// Everything the loading screen already fetched, so Home shows up complete.
+export type Boot = {
+  owner: string; // "guest" or the account id
+  name: string;
+  email: string | null; // null = guest
+  googlePhoto: string | null;
+  recent: Entry | null;
+  draft: { passage: string; step: number } | null;
+};
+
 type Props = {
+  boot?: Boot;
   guestName: string; // name typed on the guest screen ("" if signed in)
   initialTab?: Tab; // which tab to open first
   onLogout: () => void;
 };
 
-export default function MainApp({ guestName, initialTab, onLogout }: Props) {
+export default function MainApp({
+  boot,
+  guestName,
+  initialTab,
+  onLogout,
+}: Props) {
   const [tab, setTab] = useState<Tab>(initialTab ?? "home");
   const [showAccount, setShowAccount] = useState(false);
-  const [name, setName] = useState(guestName || "Guest");
-  const [email, setEmail] = useState<string | null>(null); // null = guest
-  const [owner, setOwner] = useState("guest");
-  const [checked, setChecked] = useState(false); // session lookup finished
-  const [googlePhoto, setGooglePhoto] = useState<string | null>(null);
+  const [name, setName] = useState(boot?.name ?? (guestName || "Guest"));
+  const [email, setEmail] = useState<string | null>(boot ? boot.email : null); // null = guest
+  const [owner, setOwner] = useState(boot?.owner ?? "guest");
+  const [checked, setChecked] = useState(!!boot); // session lookup finished
+  const [googlePhoto, setGooglePhoto] = useState<string | null>(
+    boot?.googlePhoto ?? null,
+  );
 
   // First time a signed-in user opens the app with guest entries on this
   // phone, ask once whether to move them into the account.
@@ -88,14 +106,14 @@ export default function MainApp({ guestName, initialTab, onLogout }: Props) {
   const [flow, setFlow] = useState<StartOption | null>(
     initialTab === "new" ? "verse" : null,
   );
-  const [recent, setRecent] = useState<Entry | null>(null);
+  const [recent, setRecent] = useState<Entry | null>(boot?.recent ?? null);
   const [prefill, setPrefill] = useState<{
     passage: string;
     text: string;
     translation: TranslationId;
   } | null>(null);
   const [draft, setDraft] = useState<{ passage: string; step: number } | null>(
-    null,
+    boot?.draft ?? null,
   );
 
   // Unfinished devotion for "Continue draft" (step shown is 1-based).
